@@ -12,6 +12,12 @@
 			{<
 				id = opt_btn;
 			>},
+			{<
+				id = quit_btn;
+			>},
+			{<
+				id = x_btn;
+			>}
 		];
 	>};
 >};

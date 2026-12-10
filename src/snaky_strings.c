@@ -559,6 +559,17 @@ static void obtain_total_attrib_len(const char *start, snaky_attrib_info *out_in
 		// 'start' always points to the first char in the attrib's name:
 		out_info->name_pos = start;
 
+		// IMPORTANT: reset the name_len value before adding to it!
+		out_info->name_len = 0;
+
+		const char *name_start = start;
+		// move forward until first whitespace character or first ';' (the ';' is only included in case there is no value attached to the attribute)
+		while(*name_start && !isspace(*name_start) && *name_start != ATTRIB_DELIM)
+		{
+			out_info->name_len++;
+			name_start++;
+		}
+
 		// move forward until the end of the string or end of the attribute string
 		while(*start && strncmp(start, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0)
 		{
@@ -709,6 +720,14 @@ static void obtain_pre_value_info(const char *start, snaky_attrib_info *out_info
 	obtain_total_attrib_len(start, out_info);
 	resolve_data_type(start, NULL, out_info);
 }
+static void obtain_array_len(size_t *dimensions, size_t num_dimensions, snaky_attrib_info *out_info)
+{
+	// multiply all the dimensions
+	float len = 1.0f;
+	for(size_t d = 0; d < num_dimensions; ++d)
+		len *= dimensions[d];
+	out_info->array_len = len;
+}
 
 static void trim_trailing_whitespace_from_value(snaky_string *sbuffer, char *buffer)
 {
@@ -758,282 +777,7 @@ static int match_word(const char **str, const char *str2, size_t str2_len)
 	return match;
 }
 
-typedef const char *(*end_pos_func)(const char*);
-static int prepare_parse_target_attrib(const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
-static int parse_value(const char *str_origin, const char *value_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, end_pos_func end_pos_fn, snaky_attrib_info *out_info)
-{
-	const char *end_pos = NULL;
-	if(end_pos_fn)
-		end_pos = end_pos_fn(value_start);
-	else
-	{
-		const char *value_start_copy_origin = value_start;
-		const char *value_start_copy = value_start;
-
-		while(*value_start_copy && strncmp(value_start_copy, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0 && *value_start_copy != ATTRIB_DELIM)
-			// move end_pos pointer
-			end_pos = value_start_copy++;
-
-		// make sure to skip to the actual ending char (',' or '>')
-		end_pos++;
-		if(!*value_start_copy)
-		{
-			vl_log(VL_ERROR, "Unexpected termination of string while parsing value: '%s'\n", value_start_copy_origin);
-			return 0;
-		}
-	}
-
-	if(out_info)
-	{
-		out_info->value_start_pos = value_start;
-		out_info->value_end_pos = end_pos;
-	}
-
-	size_t i = 0;
-	while(*value_start && value_start != end_pos)
-	{
-		if(sbuffer)
-		{
-			if(i + 1 >= sbuffer->size)
-			{
-				if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
-					return 0;
-			}
-		}
-		else if(buffer && buffer_size > 0)
-			if(i + 1 >= buffer_size)
-				break;
-
-		char next = *value_start++;
-
-		if(sbuffer)
-			sbuffer->data[i++] = next;
-		else if(buffer && buffer_size > 0)
-			buffer[i++] = next;
-	}
-
-	if(sbuffer)
-		sbuffer->data[i] = '\0';
-	else if(buffer && buffer_size > 0)
-		buffer[i] = '\0';
-
-	// see if trailing whitespace should be removed from value (example: "..., end_value = 827    >")
-	trim_trailing_whitespace_from_value(sbuffer, buffer);
-
-	// if next start pos queried, return it
-	return_next_attrib_pos(value_start, out_info);
-
-	// as long as the value returned is another attribute, re-parse it
-	while(prepare_parse_target_attrib(str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
-	return 1;
-}
-static int find_array_element(const char *array_start, const char *array_end, const int *indices, size_t num_indices, size_t depth, const char **out_elem_start)
-{
-	// this function tracks depth levels between nested arrays and finds the desired element:
-
-	if(depth >= num_indices)
-		return 0;
-
-	const char *p = array_start + 1;
-	size_t curr_index = 0;
-
-	while(p < array_end)
-	{
-		snaky_skip_whitespace(&p, NULL);
-
-		if(p >= array_end)
-			break;
-
-		const char *elem_start = p;
-		const char *elem_end = NULL;
-
-		// when a new array is opened:
-		if(*p == ARR_OPENING)
-		{
-			size_t depth = 0;
-
-			do
-			{
-				// track nested arrays within that first array:
-				if(*p == ARR_OPENING)
-					depth++;
-				else if(*p == ARR_CLOSING)
-					depth--;
-
-				p++;
-			}
-			while(p < array_end && depth > 0);
-
-			// if the depth is mismatched, error out
-			if(depth != 0)
-				return 0;
-
-			// new elem_end is end of that last parsed array
-			elem_end = p - 1;
-		}
-		// when the current char is not the start of a new array:
-		else
-		{
-			// go to the end of the next full element (counts nested arrays too)
-			while(p < array_end && *p != ARR_ELEM_DELIM && *p != ARR_CLOSING)
-				p++;
-
-			elem_end = p - 1;
-
-			// trim trailing whitespace on elem_end
-			while(elem_end >= elem_start && isspace(*elem_end))
-				elem_end--;
-		}
-
-		// do not allow negative indices
-		if(indices[depth] < 0)
-			return 0;
-
-		// when the indices match:
-		if(curr_index == (size_t) indices[depth])
-		{
-			// if depth matches the exact number of indices, a single element is being parsed
-			if(depth + 1 == num_indices)
-			{
-				*out_elem_start = elem_start;
-				return 1;
-			}
-
-			// otherwise, a nested array will be parsed:
-			if(*elem_start != ARR_OPENING)
-				return 0;
-
-			// recursively locate the desired element or nested array:
-			return find_array_element(elem_start, elem_end, indices, num_indices, depth + 1, out_elem_start);
-		}
-
-		curr_index++;
-
-		p = elem_end + 1;
-
-		snaky_skip_whitespace(&p, NULL);
-
-		if(p < array_end && *p == ARR_ELEM_DELIM)
-			p++;
-	}
-
-	return 0;
-}
-// TODO expose this function but make _buf and _str versions and also allow the function to return the starting pos of the next element?
-static int parse_array_element(const char *str_origin, const char *array_start, const char *array_end, const char *elem_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
-{
-	// save original pos of array
-	const char *array_origin = array_start;
-
-	// push array_end back until a non ']' char is found
-	array_end--;
-	while(*array_end && *array_end == ARR_CLOSING)
-		array_end--;
-	// push end pointer one slot forward so last element is fully parsed
-	array_end++;
-
-	// see if the array is empty (user declared like '[]' or with whitespace: '[   ]')
-	array_start++;
-	snaky_skip_whitespace(&array_start, NULL);
-	if(array_start == array_end)
-	{
-		vl_log(VL_ERROR, "An empty array was encountered, cannot parse elements! String: '%s'!\n", str_origin);
-		return 0;
-	}
-
-	// current value start of an array is always the opening '['
-	if(out_info)
-		out_info->value_start_pos = array_start;
-
-	// move array_start to the position of the element within the array
-	array_start = elem_start;
-
-	/*
-	   if the beginning of the array is another array, see if the
-	   parsed element should be a nested array
-	*/
-	if(*array_start == ARR_OPENING)
-	{
-		// copy the entire nested array into the chosen buffer
-		const char *nested_array_end = snaky_find_end_of_array(array_start);
-		if(!nested_array_end)
-		{
-			vl_log(VL_ERROR, "No end of array found: '%s'!\n", array_start);
-			return 0;
-		}
-
-		size_t i = 0;
-		while(*array_start && array_start != nested_array_end)
-		{
-			if(sbuffer)
-			{
-				if(i + 1 >= sbuffer->size)
-				{
-					if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
-						return 0;
-				}
-			}
-			else if(buffer && buffer_size > 0)
-				if(i + 1 >= buffer_size)
-					break;
-
-			char next = *array_start++;
-
-			if(sbuffer)
-				sbuffer->data[i++] = next;
-			else if(buffer && buffer_size > 0)
-				buffer[i++] = next;
-		}
-
-		if(sbuffer)
-			sbuffer->data[i] = '\0';
-		else if(buffer && buffer_size > 0)
-			buffer[i] = '\0';
-
-		// obtain next attribute pos
-		return_next_attrib_pos(array_origin, out_info);
-
-		return 1;
-	}
-
-	// parse current value until the next array elem delimiter is found
-	size_t i = 0;
-	while(*array_start && array_start != array_end && *array_start != ARR_ELEM_DELIM && *array_start != ARR_CLOSING)
-	{
-		// copy all the contents in this subregion of the array
-		if(sbuffer)
-		{
-			if(i + 1 >= sbuffer->size)
-			{
-				if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
-					return 0;
-			}
-		}
-		else if(buffer && buffer_size > 0)
-			if(i + 1 >= buffer_size)
-				break;
-
-		// get next char in original string
-		char next = *array_start++;
-
-		if(sbuffer)
-			sbuffer->data[i++] = next;
-		else if(buffer && buffer_size > 0)
-			buffer[i++] = next;
-	}
-
-	if(sbuffer)
-		sbuffer->data[i] = '\0';
-	else if(buffer && buffer_size > 0)
-		buffer[i] = '\0';
-
-	// obtain next attribute pos (note that this is not the next element pos within the array, but the next attribute)
-	return_next_attrib_pos(array_origin, out_info);
-
-	return 1;
-}
-
-static int parse_dimensions(const char *str_origin, const char *attrib_name, size_t attrib_name_len, size_t *out_dimensions, size_t *out_num_dimensions)
+static int parse_dimensions(const char *str_origin, const char *attrib_name_pos, size_t attrib_name_len, size_t *out_dimensions, size_t *out_num_dimensions, snaky_attrib_info *out_info)
 {
 	*out_num_dimensions = 0;
 
@@ -1050,14 +794,8 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name, siz
 	// max_depth tracks the most amount of nested arrays currently found
 	size_t max_depth = 0;
 
-	// move to the array in the string (first resolve the actual attribute name)
-	snaky_attrib_info array_info = {0};
-	char attrib[SNAKY_BUF_SIZE] = {0};
-	char actual_attrib_name[attrib_name_len + 1];
-	snprintf(actual_attrib_name, attrib_name_len + 1, "%s", attrib_name);
-	snaky_parse_target_attrib_buf(str_origin, str_origin, actual_attrib_name, attrib, sizeof(attrib), &array_info);
-
-	const char *array_start = array_info.name_pos;
+	// start at the first char in the array's name (using out_info or the argument given)
+	const char *array_start = out_info ? out_info->name_pos : attrib_name_pos;
 	const char *p = array_start;
 	while(*p && *p != ARR_OPENING)
 		p++;
@@ -1197,6 +935,291 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name, siz
 	return 0;
 }
 
+typedef const char *(*end_pos_func)(const char*);
+static int prepare_parse_target_attrib(const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
+static int parse_value(const char *str_origin, const char *value_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, end_pos_func end_pos_fn, snaky_attrib_info *out_info)
+{
+	const char *end_pos = NULL;
+	if(end_pos_fn)
+		end_pos = end_pos_fn(value_start);
+	else
+	{
+		const char *value_start_copy_origin = value_start;
+		const char *value_start_copy = value_start;
+
+		while(*value_start_copy && strncmp(value_start_copy, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0 && *value_start_copy != ATTRIB_DELIM)
+			// move end_pos pointer
+			end_pos = value_start_copy++;
+
+		// make sure to skip to the actual ending char (',' or '>')
+		end_pos++;
+		if(!*value_start_copy)
+		{
+			vl_log(VL_ERROR, "Unexpected termination of string while parsing value: '%s'\n", value_start_copy_origin);
+			return 0;
+		}
+	}
+
+	if(out_info)
+	{
+		out_info->value_start_pos = value_start;
+		out_info->value_end_pos = end_pos;
+
+		// see if the value is an array
+		if(end_pos_fn == snaky_find_end_of_array)
+		{
+			size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
+			size_t num_dimensions = 0;
+			if(!parse_dimensions(str_origin, out_info->name_pos, out_info->name_len, dimensions, &num_dimensions, out_info))
+				return 0;
+
+			obtain_array_len(dimensions, num_dimensions, out_info);
+		}
+	}
+
+	size_t i = 0;
+	while(*value_start && value_start != end_pos)
+	{
+		if(sbuffer)
+		{
+			if(i + 1 >= sbuffer->size)
+			{
+				if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
+					return 0;
+			}
+		}
+		else if(buffer && buffer_size > 0)
+			if(i + 1 >= buffer_size)
+				break;
+
+		char next = *value_start++;
+
+		if(sbuffer)
+			sbuffer->data[i++] = next;
+		else if(buffer && buffer_size > 0)
+			buffer[i++] = next;
+	}
+
+	if(sbuffer)
+		sbuffer->data[i] = '\0';
+	else if(buffer && buffer_size > 0)
+		buffer[i] = '\0';
+
+	// see if trailing whitespace should be removed from value (example: "..., end_value = 827    >")
+	trim_trailing_whitespace_from_value(sbuffer, buffer);
+
+	// if next start pos queried, return it
+	return_next_attrib_pos(value_start, out_info);
+
+	// as long as the value returned is another attribute, re-parse it
+	while(prepare_parse_target_attrib(str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
+	return 1;
+}
+static int find_array_element(const char *array_start, const char *array_end, const int *indices, size_t num_indices, size_t depth, const char **out_elem_start)
+{
+	// this function tracks depth levels between nested arrays and finds the desired element:
+
+	if(depth >= num_indices)
+		return 0;
+
+	const char *p = array_start + 1;
+	size_t curr_index = 0;
+
+	while(p < array_end)
+	{
+		snaky_skip_whitespace(&p, NULL);
+
+		if(p >= array_end)
+			break;
+
+		const char *elem_start = p;
+		const char *elem_end = NULL;
+
+		// when a new array is opened:
+		if(*p == ARR_OPENING)
+		{
+			size_t depth = 0;
+
+			do
+			{
+				// track nested arrays within that first array:
+				if(*p == ARR_OPENING)
+					depth++;
+				else if(*p == ARR_CLOSING)
+					depth--;
+
+				p++;
+			}
+			while(p < array_end && depth > 0);
+
+			// if the depth is mismatched, error out
+			if(depth != 0)
+				return 0;
+
+			// new elem_end is end of that last parsed array
+			elem_end = p - 1;
+		}
+		// when the current char is not the start of a new array:
+		else
+		{
+			// go to the end of the next full element (counts nested arrays too)
+			while(p < array_end && *p != ARR_ELEM_DELIM && *p != ARR_CLOSING)
+				p++;
+
+			elem_end = p - 1;
+
+			// trim trailing whitespace on elem_end
+			while(elem_end >= elem_start && isspace(*elem_end))
+				elem_end--;
+		}
+
+		// do not allow negative indices
+		if(indices[depth] < 0)
+			return 0;
+
+		// when the indices match:
+		if(curr_index == (size_t) indices[depth])
+		{
+			// if depth matches the exact number of indices, a single element is being parsed
+			if(depth + 1 == num_indices)
+			{
+				*out_elem_start = elem_start;
+				return 1;
+			}
+
+			// otherwise, a nested array will be parsed:
+			if(*elem_start != ARR_OPENING)
+				return 0;
+
+			// recursively locate the desired element or nested array:
+			return find_array_element(elem_start, elem_end, indices, num_indices, depth + 1, out_elem_start);
+		}
+
+		curr_index++;
+
+		p = elem_end + 1;
+
+		snaky_skip_whitespace(&p, NULL);
+
+		if(p < array_end && *p == ARR_ELEM_DELIM)
+			p++;
+	}
+
+	return 0;
+}
+static int parse_array_element(const char *str_origin, const char *array_start, const char *array_end, const char *elem_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+{
+	// save original pos of array
+	const char *array_origin = array_start;
+
+	// push array_end back until a non ']' char is found
+	array_end--;
+	while(*array_end && *array_end == ARR_CLOSING)
+		array_end--;
+	// push end pointer one slot forward so last element is fully parsed
+	array_end++;
+
+	// see if the array is empty (user declared like '[]' or with whitespace: '[   ]')
+	array_start++;
+	snaky_skip_whitespace(&array_start, NULL);
+	if(array_start == array_end)
+	{
+		vl_log(VL_ERROR, "An empty array was encountered, cannot parse elements! String: '%s'!\n", str_origin);
+		return 0;
+	}
+
+	// current value start of an array is always the opening '['
+	if(out_info)
+		out_info->value_start_pos = array_start;
+
+	// move array_start to the position of the element within the array
+	array_start = elem_start;
+
+	/*
+	   if the beginning of the array is another array, see if the
+	   parsed element should be a nested array
+	*/
+	if(*array_start == ARR_OPENING)
+	{
+		// copy the entire nested array into the chosen buffer
+		const char *nested_array_end = snaky_find_end_of_array(array_start);
+		if(!nested_array_end)
+		{
+			vl_log(VL_ERROR, "No end of array found: '%s'!\n", array_start);
+			return 0;
+		}
+
+		size_t i = 0;
+		while(*array_start && array_start != nested_array_end)
+		{
+			if(sbuffer)
+			{
+				if(i + 1 >= sbuffer->size)
+				{
+					if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
+						return 0;
+				}
+			}
+			else if(buffer && buffer_size > 0)
+				if(i + 1 >= buffer_size)
+					break;
+
+			char next = *array_start++;
+
+			if(sbuffer)
+				sbuffer->data[i++] = next;
+			else if(buffer && buffer_size > 0)
+				buffer[i++] = next;
+		}
+
+		if(sbuffer)
+			sbuffer->data[i] = '\0';
+		else if(buffer && buffer_size > 0)
+			buffer[i] = '\0';
+
+		// obtain next attribute pos
+		return_next_attrib_pos(array_origin, out_info);
+
+		return 1;
+	}
+
+	// parse current value until the next array elem delimiter is found
+	size_t i = 0;
+	while(*array_start && array_start != array_end && *array_start != ARR_ELEM_DELIM && *array_start != ARR_CLOSING)
+	{
+		// copy all the contents in this subregion of the array
+		if(sbuffer)
+		{
+			if(i + 1 >= sbuffer->size)
+			{
+				if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
+					return 0;
+			}
+		}
+		else if(buffer && buffer_size > 0)
+			if(i + 1 >= buffer_size)
+				break;
+
+		// get next char in original string
+		char next = *array_start++;
+
+		if(sbuffer)
+			sbuffer->data[i++] = next;
+		else if(buffer && buffer_size > 0)
+			buffer[i++] = next;
+	}
+
+	if(sbuffer)
+		sbuffer->data[i] = '\0';
+	else if(buffer && buffer_size > 0)
+		buffer[i] = '\0';
+
+	// obtain next attribute pos (note that this is not the next element pos within the array, but the next attribute)
+	return_next_attrib_pos(array_origin, out_info);
+
+	return 1;
+}
+
 // either parse an array, string, object, or just any generic value
 static int parse_arr_str_obj_value(const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
@@ -1294,9 +1317,10 @@ static int get_linear_index(const char *str_origin, const char **index_values, s
 			return 0;
 		}
 
-		if(idx < 0 || (size_t) idx >= dimensions[i])
+		// TODO add a way to make sure 'idx' doesn't exceed the max index available (out of bounds error)
+		if(idx < 0)
 		{
-			snprintf(out_error_msg_buf, out_error_msg_buf_size, "index '%s' is out of bounds", index_values[i]);
+			snprintf(out_error_msg_buf, out_error_msg_buf_size, "index '%s' is negative", index_values[i]);
 			return 0;
 		}
 
@@ -1395,12 +1419,12 @@ static int parse_array_subscript(const char *const str_origin, const char *const
 
 		size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
 		size_t num_dimensions = 0;
-		if(!parse_dimensions(str_origin, array, actual_array_len, dimensions, &num_dimensions))
+		if(!parse_dimensions(str_origin, array, actual_array_len, dimensions, &num_dimensions, out_info))
 			return 0;
 
-		// return array length using first dimension size
+		// return array length
 		if(out_info)
-			out_info->array_length = dimensions[0];
+			obtain_array_len(dimensions, num_dimensions, out_info);
 
 		char error_msg_buf[SNAKY_BUF_SIZE] = {0};
 		size_t index = 0;
@@ -3138,6 +3162,7 @@ int snaky_parse_target_attrib_value(const char *origin, const char *start, const
 
 	for(size_t i = 0; i < num_elems; ++i)
 	{
+		// the query starts out as the attribute name the user gave
 		const char *query = attrib_name;
 
 		// if the value is an array (more than one element):
@@ -3147,14 +3172,23 @@ int snaky_parse_target_attrib_value(const char *origin, const char *start, const
 			char result_index[SNAKY_BUF_SIZE] = {0};
 			size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
 			size_t num_dimensions = 0;
-			if(!parse_dimensions(origin, query, strlen(query), dimensions, &num_dimensions))
+
+			/*
+			   the 'query' pointer needs to be converted to a pointer pos within the original attribute string.
+
+			   to do so, a snaky_attrib_info struct needs to be populated so the 'name_pos' field can be read.
+			*/
+			snaky_attrib_info alt_info = {0};
+			snaky_parse_target_attrib_buf(origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
+
+			if(!parse_dimensions(origin, out_info ? out_info->name_pos : alt_info.name_pos, out_info ? out_info->name_len : alt_info.name_len, dimensions, &num_dimensions, out_info))
 				return 0;
 			if(!get_multidimensional_index(origin, i, dimensions, num_dimensions, result_index, sizeof(result_index), NULL, 0))
 				return 0;
 
-			// return array length using first dimension size
+			// return array length
 			if(out_info)
-				out_info->array_length = dimensions[0];
+				obtain_array_len(dimensions, num_dimensions, out_info);
 
 			// append the subscript operator to the query
 			snprintf(target_attrib_buf, sizeof(target_attrib_buf), "%s%s", attrib_name, result_index);

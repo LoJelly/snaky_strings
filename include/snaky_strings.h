@@ -258,6 +258,16 @@ typedef struct snaky_attrib_info
 	  like the ';' or '='.
 	*/
 	size_t total_len;
+	/**
+	  The length of the attribute's name.
+	*/
+	size_t name_len;
+	/**
+	  If the attribute is an array,
+	  this value will be equal to
+	  the number of elements in the array.
+	*/
+	size_t array_len;
 
 	/**
 	  The position of this attribute's
@@ -291,13 +301,6 @@ typedef struct snaky_attrib_info
 	  The attribute's data type.
 	*/
 	snaky_data_type data_type;
-
-	/**
-	  If the attribute is an array,
-	  this value will be equal to
-	  the length of the array.
-	*/
-	size_t array_length;
 } snaky_attrib_info;
 
 /**
