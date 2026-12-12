@@ -1812,11 +1812,11 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 
 	return 0;
 }
-int snaky_parse_target_attrib_buf(const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+int snaky_read_target_attrib_buf(const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	return prepare_parse_target_attrib(origin, start, attrib_name, NULL, buffer, buffer_size, out_info);
 }
-int snaky_parse_target_attrib_str(const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info)
+int snaky_read_target_attrib_str(const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info)
 {
 	return prepare_parse_target_attrib(origin, start, attrib_name, buffer, NULL, 0, out_info);
 }
@@ -1973,11 +1973,11 @@ static int prepare_parse_attrib(const char *origin, const char *start, snaky_str
 
 	return 0;
 }
-int snaky_parse_attrib_buf(const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
+int snaky_read_attrib_buf(const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
 	return prepare_parse_attrib(origin, start, NULL, NULL, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 }
-int snaky_parse_attrib_str(const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info)
+int snaky_read_attrib_str(const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info)
 {
 	return prepare_parse_attrib(origin, start, name_str, value_str, NULL, 0, NULL, 0, out_info);
 }
@@ -2004,7 +2004,7 @@ static int add_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 	if(str_len == 0)
 		return 0;
 
-	if(snaky_parse_target_attrib_buf(sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, NULL, 0, NULL))
+	if(snaky_read_target_attrib_buf(sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, NULL, 0, NULL))
 	{
 		// the attribute already exists, cannot add it
 		vl_log(VL_WARNING, "The attribute '%s' already exists in this attribute string, cannot add it!\n", attrib_name);
@@ -2105,7 +2105,7 @@ int snaky_remove_attrib_buf(char *str, const char *attrib_name)
 	// see if the attrib is found
 	snaky_attrib_info info = {0};
 	char attrib_value[SNAKY_BUF_SIZE];
-	if(!snaky_parse_target_attrib_buf(str, str, attrib_name, attrib_value, sizeof(attrib_value), &info))
+	if(!snaky_read_target_attrib_buf(str, str, attrib_name, attrib_value, sizeof(attrib_value), &info))
 	{
 		vl_log(VL_ERROR, "The '%s' attribute was not found in this string, unable to remove: '%s'!\n", attrib_name, str);
 		return 0;
@@ -2188,7 +2188,7 @@ static int set_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 	// see if the attrib to modify exists in the attribute string
 	snaky_attrib_info info = {0};
 	char attrib_value[SNAKY_BUF_SIZE];
-	if(snaky_parse_target_attrib_buf(sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, attrib_value, sizeof(attrib_value), &info))
+	if(snaky_read_target_attrib_buf(sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, attrib_value, sizeof(attrib_value), &info))
 	{
 		edit_pos = (char*) info.value_start_pos;
 		curr_len = strlen(attrib_value);
@@ -2330,7 +2330,7 @@ void snaky_goto_attrib(const char *str, const char *attrib_name, const char **ou
 
 	// parse the target attribute:
 	snaky_attrib_info info = {0};
-	if(snaky_parse_target_attrib_buf(origin, str, attrib_name, NULL, 0, &info))
+	if(snaky_read_target_attrib_buf(origin, str, attrib_name, NULL, 0, &info))
 	{
 		switch(pos)
 		{
@@ -2443,7 +2443,7 @@ int snaky_generate_attrib_map(const char *str, snaky_attrib_map *map)
 
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
-	while(info.next_attrib_pos && *info.next_attrib_pos && snaky_parse_attrib_str(str, info.next_attrib_pos, &name, &value, &info))
+	while(info.next_attrib_pos && *info.next_attrib_pos && snaky_read_attrib_str(str, info.next_attrib_pos, &name, &value, &info))
 	{
 		if(!info.next_attrib_pos || !*info.next_attrib_pos)
 		{
@@ -2493,7 +2493,7 @@ int snaky_generate_attrib_list(const char *str, snaky_attrib_list *list)
 
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
-	while(info.next_attrib_pos && snaky_parse_attrib_str(str, info.next_attrib_pos, &name, &value, &info))
+	while(info.next_attrib_pos && snaky_read_attrib_str(str, info.next_attrib_pos, &name, &value, &info))
 	{
 		snaky_attrib_entry entry = {0};
 		if(!snaky_prepare_str(&entry.name, SNAKY_BUF_SIZE))
@@ -2794,7 +2794,7 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 		// try to parse as a target attribute:
 		snaky_attrib_info info = {0};
 		char attrib[SNAKY_BUF_SIZE];
-		if(snaky_parse_target_attrib_buf(origin, origin, attrib_name, attrib, sizeof(attrib), &info))
+		if(snaky_read_target_attrib_buf(origin, origin, attrib_name, attrib, sizeof(attrib), &info))
 		{
 			// if the attrib is an invalid type, no value can be parsed
 			if(info.data_type == SNAKY_ARRAY)
@@ -3155,7 +3155,7 @@ int snaky_parse_value(const char *origin, const char *str, snaky_data_type targe
 
 	return success;
 }
-int snaky_parse_target_attrib_value(const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info)
+int snaky_read_target_attrib_value(const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info)
 {
 	char target_attrib_buf[SNAKY_BUF_SIZE * 2] = {0};
 	char buf[SNAKY_BUF_SIZE] = {0};
@@ -3179,7 +3179,7 @@ int snaky_parse_target_attrib_value(const char *origin, const char *start, const
 			   to do so, a snaky_attrib_info struct needs to be populated so the 'name_pos' field can be read.
 			*/
 			snaky_attrib_info alt_info = {0};
-			snaky_parse_target_attrib_buf(origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
+			snaky_read_target_attrib_buf(origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
 
 			if(!parse_dimensions(origin, out_info ? out_info->name_pos : alt_info.name_pos, out_info ? out_info->name_len : alt_info.name_len, dimensions, &num_dimensions, out_info))
 				return 0;
@@ -3195,7 +3195,7 @@ int snaky_parse_target_attrib_value(const char *origin, const char *start, const
 			query = target_attrib_buf;
 		}
 
-		if(snaky_parse_target_attrib_buf(origin, start, query, buf, sizeof(buf), out_info))
+		if(snaky_read_target_attrib_buf(origin, start, query, buf, sizeof(buf), out_info))
 		{
 			void *value = ((char*) out_value) + (i * elem_size);
 			int success = 0;
@@ -3256,14 +3256,14 @@ int snaky_parse_data_type(snaky_data_type data_type, char *buffer, size_t buffer
 			break;
 		default:
 			vl_log(VL_ERROR, "Unknown data type: %d!\n", data_type);
-			snprintf(buffer, buffer_size, "NULL");
+			snprintf(buffer, buffer_size, SNAKY_UNDEF);
 			return 0;
 	}
 
 	return 1;
 }
 
-int snaky_parse_object(const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
+int snaky_read_object(const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
 {
 	if(!origin || strlen(origin) == 0 || !start || strlen(start) == 0 || !target_struct || !fields || num_fields == 0)
 		return 0;
@@ -3286,7 +3286,7 @@ int snaky_parse_object(const char *origin, const char *start, void *target_struc
 		if(field->count == 0)
 			field->count = 1;
 
-		if(!snaky_parse_target_attrib_value(origin, start, field->name, field->data_type, target_struct + field->offset, field->count, field->size, out_info))
+		if(!snaky_read_target_attrib_value(origin, start, field->name, field->data_type, target_struct + field->offset, field->count, field->size, out_info))
 			return 0;
 	}
 

@@ -59,14 +59,14 @@
 
 /**
   When trying to parse a target attribute using nested attributes,
-  such as "obj.a.b" or "obj->a->b", the max number of chained
+  such as "obj.a.b", the max number of chained
   attributes allowed is equal to this value.
 */
 #define SNAKY_MAX_CHAINED_ATTRIBS 32
 /**
   The max amount of dimensions a single array can have.
 */
-#define SNAKY_MAX_ARR_DIMENSIONS 12
+#define SNAKY_MAX_ARR_DIMENSIONS 8
 /**
   When defining custom functions using snaky_func functions,
   this value represents the maximum value of arguments that
@@ -343,7 +343,7 @@ typedef struct snaky_obj_field
 	  elements within that array excluding nested
 	  arrays.
 
-	  @important If this value is 0 when the snaky_parse_object(...)
+	  @important If this value is 0 when the snaky_read_object(...)
 	  function is called, it is automatically set to 1 by default.
 	*/
 	size_t count;
@@ -397,6 +397,8 @@ typedef enum snaky_goto_pos
 typedef enum snaky_fwrite_mode
 {
 	/**
+	  The default write mode.
+
 	  Results in plain text being
 	  written to the file.
 
@@ -418,8 +420,6 @@ typedef enum snaky_fwrite_mode
 	*/
 	SNAKY_FWRITE_TEXT,
 	/**
-	  The default write mode.
-
 	  This results in all data being
 	  written in binary format.
 	*/
@@ -615,21 +615,21 @@ SNAKY_API void snaky_skip_whitespace_reverse(const char *origin, const char **it
   a valid pointer is given, the function outputs data into the
   given snaky_attrib_info struct.
 
-  @return 1 if the attribute was successfully parsed/found, 0 if the
+  @return 1 if the attribute was successfully parsed, 0 if the
   function fails in any way.
 
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_parse_target_attrib_buf(const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_target_attrib_buf(const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
 /**
-  Same as snaky_parse_target_attrib(...) but uses a snaky_string instead
+  Same as snaky_read_target_attrib(...) but uses a snaky_string instead
   of a char buffer.
 
   @return 1 on success, 0 on failure.
 
-  @see snaky_parse_target_attrib_buf()
+  @see snaky_read_target_attrib_buf()
 */
-SNAKY_API int snaky_parse_target_attrib_str(const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_target_attrib_str(const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info);
 /**
   Searches the given string for the very next attribute and tries to parse its value.
 
@@ -645,16 +645,16 @@ SNAKY_API int snaky_parse_target_attrib_str(const char *origin, const char *star
   to determine the type of the value. Because of this, it will never assume the SNAKY_DOUBLE
   or SNAKY_CHAR types. It can only ever assume SNAKY_BOOL, SNAKY_INT, or SNAKY_FLOAT.
 
-  @see snaky_parse_target_attrib_buf()
+  @see snaky_read_target_attrib_buf()
 */
-SNAKY_API int snaky_parse_attrib_buf(const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_attrib_buf(const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info);
 /**
-  Same as snaky_parse_attrib(...) but uses snaky_strings for the name and value
+  Same as snaky_read_attrib(...) but uses snaky_strings for the name and value
   char buffers.
 
-  @see snaky_parse_attrib_str()
+  @see snaky_read_attrib_str()
 */
-SNAKY_API int snaky_parse_attrib_str(const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_attrib_str(const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info);
 
 /**
   Adds an attribute to an attribute string.
@@ -967,9 +967,11 @@ SNAKY_API int snaky_parse_value(const char *origin, const char *str, snaky_data_
   @param elem_size The size of each element being parsed.
   @param out_info A pointer to a snaky_attrib_info struct.
 
+  @return 1 on success, 0 on failure.
+
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_parse_target_attrib_value(const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_target_attrib_value(const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info);
 /**
   Parses a data type into a string.
 
@@ -1046,7 +1048,7 @@ SNAKY_API int snaky_parse_data_type(snaky_data_type data_type, char *buffer, siz
   @code
   const char *attribs = "...";
   Vector2 my_vec2 = {0};
-  snaky_parse_object(attribs, &my_vec2, fields, 2);
+  snaky_read_object(attribs, &my_vec2, fields, 2);
   @endcode
 
   @note If the field being parsed is an array, the only
@@ -1077,7 +1079,7 @@ SNAKY_API int snaky_parse_data_type(snaky_data_type data_type, char *buffer, siz
 
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_parse_object(const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_object(const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
 
 /**
   Determines if a file exists.
