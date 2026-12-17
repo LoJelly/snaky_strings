@@ -96,6 +96,7 @@ $(function(){initNavTree('da/dd1/snaky__strings_8h.html','../../',''); });
 <code>#include &lt;stddef.h&gt;</code><br />
 <code>#include &lt;string.h&gt;</code><br />
 <code>#include &quot;vibrant_logs.h&quot;</code><br />
+<code>#include &quot;exprium.h&quot;</code><br />
 </div>
 <p><a href="../../da/dd1/snaky__strings_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -107,10 +108,6 @@ Classes</h2></td></tr>
 <tr class="memitem:snaky_5Fattrib_5Flist" id="r_snaky_5Fattrib_5Flist"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d9/dbf/structsnaky__attrib__list.html">snaky_attrib_list</a></td></tr>
 <tr class="memitem:snaky_5Fattrib_5Finfo" id="r_snaky_5Fattrib_5Finfo"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a></td></tr>
 <tr class="memitem:snaky_5Fobj_5Ffield" id="r_snaky_5Fobj_5Ffield"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d6/d54/structsnaky__obj__field.html">snaky_obj_field</a></td></tr>
-<tr class="memitem:snaky_5Fconstants_5Fmap" id="r_snaky_5Fconstants_5Fmap"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d3/d7a/structsnaky__constants__map.html">snaky_constants_map</a></td></tr>
-<tr class="memitem:snaky_5Feval_5Ffuncs_5Fmap" id="r_snaky_5Feval_5Ffuncs_5Fmap"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d9/d86/structsnaky__eval__funcs__map.html">snaky_eval_funcs_map</a></td></tr>
-<tr class="memitem:snaky_5Ffunc" id="r_snaky_5Ffunc"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d18/structsnaky__func.html">snaky_func</a></td></tr>
-<tr class="memitem:snaky_5Ffuncs_5Fmap" id="r_snaky_5Ffuncs_5Fmap"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d6/d58/structsnaky__funcs__map.html">snaky_funcs_map</a></td></tr>
 <tr class="memitem:snaky_5Fcontext" id="r_snaky_5Fcontext"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
@@ -127,36 +124,21 @@ Macros</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
 <tr class="memitem:a0a845ed78a212be7645296168076dc10" id="r_a0a845ed78a212be7645296168076dc10"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0a845ed78a212be7645296168076dc10">snaky_string</a></td></tr>
-<tr class="memitem:a6d3a52688de3d4a3bd5ab129feb27d6d" id="r_a6d3a52688de3d4a3bd5ab129feb27d6d"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_attrib_map&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d3a52688de3d4a3bd5ab129feb27d6d">snaky_attrib_map</a></td></tr>
 <tr class="memitem:a2ac7e0d86b2498cb4db355efe68b4061" id="r_a2ac7e0d86b2498cb4db355efe68b4061"><td class="memItemLeft" align="right" valign="top">typedef enum <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2ac7e0d86b2498cb4db355efe68b4061">snaky_data_type</a></td></tr>
+<tr class="memitem:a6d3a52688de3d4a3bd5ab129feb27d6d" id="r_a6d3a52688de3d4a3bd5ab129feb27d6d"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_attrib_map&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d3a52688de3d4a3bd5ab129feb27d6d">snaky_attrib_map</a></td></tr>
 <tr class="memitem:a75b5bb0632db5ecb7be105b06b7c257e" id="r_a75b5bb0632db5ecb7be105b06b7c257e"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_attrib_entry&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a75b5bb0632db5ecb7be105b06b7c257e">snaky_attrib_entry</a></td></tr>
 <tr class="memitem:a1346730aa3d826391162e9515fe123b0" id="r_a1346730aa3d826391162e9515fe123b0"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_attrib_list&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1346730aa3d826391162e9515fe123b0">snaky_attrib_list</a></td></tr>
 <tr class="memitem:a4363d44e3d1e590893c7ed904826fa05" id="r_a4363d44e3d1e590893c7ed904826fa05"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_attrib_info&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4363d44e3d1e590893c7ed904826fa05">snaky_attrib_info</a></td></tr>
 <tr class="memitem:a8701e211b154d80c12302e43657d35be" id="r_a8701e211b154d80c12302e43657d35be"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_obj_field&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8701e211b154d80c12302e43657d35be">snaky_obj_field</a></td></tr>
 <tr class="memitem:a44af06ee88a3242141cd37bf13c4cc2d" id="r_a44af06ee88a3242141cd37bf13c4cc2d"><td class="memItemLeft" align="right" valign="top">typedef enum <a class="el" href="#a26cef4b2770a5171376920fedf2852f4">snaky_goto_pos</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a44af06ee88a3242141cd37bf13c4cc2d">snaky_goto_pos</a></td></tr>
 <tr class="memitem:a470b3118fd7f37a380bcbc16bdba639e" id="r_a470b3118fd7f37a380bcbc16bdba639e"><td class="memItemLeft" align="right" valign="top">typedef enum <a class="el" href="#a8117c407ffac2f119d28e31781ccf823">snaky_fwrite_mode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a470b3118fd7f37a380bcbc16bdba639e">snaky_fwrite_mode</a></td></tr>
-<tr class="memitem:a3d42d9e7ec78ed5e4c7d1c114fb28fc9" id="r_a3d42d9e7ec78ed5e4c7d1c114fb28fc9"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_constants_map&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3d42d9e7ec78ed5e4c7d1c114fb28fc9">snaky_constants_map</a></td></tr>
-<tr class="memitem:aee983f7f71e5512a0285c92a24ef93f5" id="r_aee983f7f71e5512a0285c92a24ef93f5"><td class="memItemLeft" align="right" valign="top">typedef double(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aee983f7f71e5512a0285c92a24ef93f5">snaky_eval_func</a>) (double)</td></tr>
-<tr class="memitem:ae4325f92ebb0ad14ea6adf3b28111e82" id="r_ae4325f92ebb0ad14ea6adf3b28111e82"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_eval_funcs_map&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae4325f92ebb0ad14ea6adf3b28111e82">snaky_eval_funcs_map</a></td></tr>
-<tr class="memitem:a2cb6cdf1f3db1cb839b0e62b040abf36" id="r_a2cb6cdf1f3db1cb839b0e62b040abf36"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_func&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2cb6cdf1f3db1cb839b0e62b040abf36">snaky_func</a></td></tr>
-<tr class="memitem:a49848bbce9eac914057f3920547b35b5" id="r_a49848bbce9eac914057f3920547b35b5"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_funcs_map&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a49848bbce9eac914057f3920547b35b5">snaky_funcs_map</a></td></tr>
 <tr class="memitem:a0744a259a42bb15a036f9b10fb29f170" id="r_a0744a259a42bb15a036f9b10fb29f170"><td class="memItemLeft" align="right" valign="top">typedef struct snaky_context&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0744a259a42bb15a036f9b10fb29f170">snaky_context</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
-<tr class="memitem:a928561b306efa10e97e0b0879ae8fe3b" id="r_a928561b306efa10e97e0b0879ae8fe3b"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a> { <br />
-&#160;&#160;<a class="el" href="#a928561b306efa10e97e0b0879ae8fe3ba15e8be7bba6032ecf519610c260a8f05">SNAKY_CHAR</a>
-, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3ba5a48640d3210013cddbbe54ac72c7bce">SNAKY_BOOL</a>
-, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35">SNAKY_INT</a>
-, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3bad1970cd04d6d90a35c0a5c3349f70e3f">SNAKY_UINT</a>
-, <br />
-&#160;&#160;<a class="el" href="#a928561b306efa10e97e0b0879ae8fe3baf95331d639c52bd68d78f751ef9d4076">SNAKY_FLOAT</a>
-, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3ba6ae3d3319899afd1ed93ae5378099e41">SNAKY_DOUBLE</a>
-, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45">SNAKY_ARRAY</a>
+<tr class="memitem:a928561b306efa10e97e0b0879ae8fe3b" id="r_a928561b306efa10e97e0b0879ae8fe3b"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a> { <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45">SNAKY_ARRAY</a> = EXPRIUM_DOUBLE + 1
 , <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b">SNAKY_STRING</a>
-, <br />
-&#160;&#160;<a class="el" href="#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced">SNAKY_OBJECT</a>
-<br />
+, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced">SNAKY_OBJECT</a>
  }</td></tr>
 <tr class="memitem:a26cef4b2770a5171376920fedf2852f4" id="r_a26cef4b2770a5171376920fedf2852f4"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a26cef4b2770a5171376920fedf2852f4">snaky_goto_pos</a> { <a class="el" href="#a26cef4b2770a5171376920fedf2852f4a0303690e8f04b9e9598eac2e5be396db">SNAKY_GOTO_START</a>
 , <a class="el" href="#a26cef4b2770a5171376920fedf2852f4a52d466cd024e2548c66713fb3245a2a1">SNAKY_GOTO_END</a>
@@ -203,15 +185,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a5f4841ccc76daacc04e6d83c86d166bd" id="r_a5f4841ccc76daacc04e6d83c86d166bd"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5f4841ccc76daacc04e6d83c86d166bd">snaky_generate_attrib_map</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *str, <a class="el" href="../../d3/dea/structsnaky__attrib__map.html">snaky_attrib_map</a> *map)</td></tr>
 <tr class="memitem:a22640e4bd097d6cce824cfe43322ac77" id="r_a22640e4bd097d6cce824cfe43322ac77"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a22640e4bd097d6cce824cfe43322ac77">snaky_generate_attrib_list</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *str, <a class="el" href="../../d9/dbf/structsnaky__attrib__list.html">snaky_attrib_list</a> *list)</td></tr>
 <tr class="memitem:a5fd77b75ab2dece67e46c12e2c149837" id="r_a5fd77b75ab2dece67e46c12e2c149837"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5fd77b75ab2dece67e46c12e2c149837">snaky_destroy_attrib_list</a> (<a class="el" href="../../d9/dbf/structsnaky__attrib__list.html">snaky_attrib_list</a> *list)</td></tr>
-<tr class="memitem:abd7568243e6f4317e1a79f76ef47eacc" id="r_abd7568243e6f4317e1a79f76ef47eacc"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abd7568243e6f4317e1a79f76ef47eacc">snaky_parse_char</a> (const char *str, char *out_value)</td></tr>
-<tr class="memitem:acb6c07a34e88d0566f08bc6a7e7b531b" id="r_acb6c07a34e88d0566f08bc6a7e7b531b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acb6c07a34e88d0566f08bc6a7e7b531b">snaky_parse_bool</a> (const char *str, bool *out_value)</td></tr>
-<tr class="memitem:ab73f398fa2afbd50d27a255c90d49552" id="r_ab73f398fa2afbd50d27a255c90d49552"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab73f398fa2afbd50d27a255c90d49552">snaky_parse_int</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *str, int *out_value)</td></tr>
-<tr class="memitem:a624bf8ac1d74bbe58ee1245f85c2b181" id="r_a624bf8ac1d74bbe58ee1245f85c2b181"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a624bf8ac1d74bbe58ee1245f85c2b181">snaky_parse_uint</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *str, unsigned int *out_value)</td></tr>
-<tr class="memitem:ab8d2ed3e160c9b57660c127a206bda3b" id="r_ab8d2ed3e160c9b57660c127a206bda3b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab8d2ed3e160c9b57660c127a206bda3b">snaky_parse_float</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *str, float *out_value)</td></tr>
-<tr class="memitem:ae2a63bf848c515a4d33144d623b3feb2" id="r_ae2a63bf848c515a4d33144d623b3feb2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae2a63bf848c515a4d33144d623b3feb2">snaky_parse_double</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *str, double *out_value)</td></tr>
-<tr class="memitem:ad6ba3a921e4d4ff24a6050ab896b1ebc" id="r_ad6ba3a921e4d4ff24a6050ab896b1ebc"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad6ba3a921e4d4ff24a6050ab896b1ebc">snaky_parse_value</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *str, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a> target_type, void *out_value)</td></tr>
-<tr class="memitem:a66060a7c37d0dc91a2697ce5daf4b9c8" id="r_a66060a7c37d0dc91a2697ce5daf4b9c8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a66060a7c37d0dc91a2697ce5daf4b9c8">snaky_parse_target_attrib_value</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *start, const char *attrib_name, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a> data_type, void *out_value, size_t num_elems, size_t elem_size, <a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a> *out_info)</td></tr>
-<tr class="memitem:a1fe6ec61865ab2825cf106ae39ad40c3" id="r_a1fe6ec61865ab2825cf106ae39ad40c3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1fe6ec61865ab2825cf106ae39ad40c3">snaky_parse_data_type</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a> data_type, char *buffer, size_t buffer_size)</td></tr>
+<tr class="memitem:aba70e1aa48c0067fc77574795e5ab07e" id="r_aba70e1aa48c0067fc77574795e5ab07e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aba70e1aa48c0067fc77574795e5ab07e">snaky_export_attribs</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *str)</td></tr>
+<tr class="memitem:afec7c78b42b82dfd6366de8690c89504" id="r_afec7c78b42b82dfd6366de8690c89504"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afec7c78b42b82dfd6366de8690c89504">snaky_parse_target_attrib_value</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, size_t num_elems, size_t elem_size, void *out_value, <a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a> *out_info)</td></tr>
+<tr class="memitem:af522052e709b95f967d058d3f6de232b" id="r_af522052e709b95f967d058d3f6de232b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af522052e709b95f967d058d3f6de232b">snaky_parse_data_type</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, unsigned int data_type, char *buffer, size_t buffer_size)</td></tr>
 <tr class="memitem:af22ea2850eb89e9c3b40ef7a71c5c3a3" id="r_af22ea2850eb89e9c3b40ef7a71c5c3a3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af22ea2850eb89e9c3b40ef7a71c5c3a3">snaky_read_object</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *origin, const char *start, void *target_struct, <a class="el" href="../../d6/d54/structsnaky__obj__field.html">snaky_obj_field</a> *fields, size_t num_fields, <a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a> *out_info)</td></tr>
 <tr class="memitem:a231d78ddb66ab2ce2af01180c115c86b" id="r_a231d78ddb66ab2ce2af01180c115c86b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a231d78ddb66ab2ce2af01180c115c86b">snaky_file_exists</a> (const char *file_path)</td></tr>
 <tr class="memitem:ab89fbbd6ec510d97711705dc7358ef92" id="r_ab89fbbd6ec510d97711705dc7358ef92"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> long&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab89fbbd6ec510d97711705dc7358ef92">snaky_get_file_size</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *file_path)</td></tr>
@@ -221,9 +197,6 @@ Functions</h2></td></tr>
 <tr class="memitem:ae85e626ffb1be672db327ddd90c0a03e" id="r_ae85e626ffb1be672db327ddd90c0a03e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae85e626ffb1be672db327ddd90c0a03e">snaky_write_file_map</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *file_path, <a class="el" href="../../d3/dea/structsnaky__attrib__map.html">snaky_attrib_map</a> *map, <a class="el" href="#a8117c407ffac2f119d28e31781ccf823">snaky_fwrite_mode</a> mode)</td></tr>
 <tr class="memitem:a8394feb29940c9bf0ee3790f97ab7b79" id="r_a8394feb29940c9bf0ee3790f97ab7b79"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8394feb29940c9bf0ee3790f97ab7b79">snaky_write_file_buf</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *file_path, const char *buffer, <a class="el" href="#a8117c407ffac2f119d28e31781ccf823">snaky_fwrite_mode</a> mode)</td></tr>
 <tr class="memitem:a7e0033b1893d4b75e8c93d46eb19a343" id="r_a7e0033b1893d4b75e8c93d46eb19a343"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7e0033b1893d4b75e8c93d46eb19a343">snaky_get_next_line</a> (char **cursor, char *buffer, size_t buffer_size)</td></tr>
-<tr class="memitem:ace4f1f68fbe9450fc877fe793328abb9" id="r_ace4f1f68fbe9450fc877fe793328abb9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ace4f1f68fbe9450fc877fe793328abb9">snaky_define_constant</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *str, double value)</td></tr>
-<tr class="memitem:ac4fd31fbc44f3c981bee99d657e118e8" id="r_ac4fd31fbc44f3c981bee99d657e118e8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4fd31fbc44f3c981bee99d657e118e8">snaky_define_eval_function</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *str, <a class="el" href="#aee983f7f71e5512a0285c92a24ef93f5">snaky_eval_func</a> func)</td></tr>
-<tr class="memitem:af77bec19202156b7249efc9b3c3dba07" id="r_af77bec19202156b7249efc9b3c3dba07"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af77bec19202156b7249efc9b3c3dba07">snaky_define_function</a> (<a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *context, const char *str, <a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a> return_type, void *func, size_t num_args)</td></tr>
 </table>
 <a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">Macro Definition Documentation</h2>
 <a id="ab290f4a5a4ddf97a9a0a845fb2e353be" name="ab290f4a5a4ddf97a9a0a845fb2e353be"></a>
@@ -240,7 +213,7 @@ Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">15</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="#a67a4cd1303f061723f72dd629fcceac6">snaky_add_attrib_buf()</a>, <a class="el" href="#aee96aabe209c4b23cf3bdb070e18ab59">snaky_add_attrib_str()</a>, <a class="el" href="#a871d0d10d99f79fc7f38c893f59b645c">snaky_count_attribs()</a>, <a class="el" href="#a9546877dff3e9b2ef095b1fb54fff6ed">snaky_create()</a>, <a class="el" href="#a0b088cb0018e05f999810d5f8d9d2739">snaky_create_custom_config()</a>, <a class="el" href="#a1c3b6eab28146e2f360bb5adf95ec448">snaky_create_str()</a>, <a class="el" href="#ace4f1f68fbe9450fc877fe793328abb9">snaky_define_constant()</a>, <a class="el" href="#ac4fd31fbc44f3c981bee99d657e118e8">snaky_define_eval_function()</a>, <a class="el" href="#af77bec19202156b7249efc9b3c3dba07">snaky_define_function()</a>, <a class="el" href="#a92cd9a8e58583c37e290460d0faa5855">snaky_destroy()</a>, <a class="el" href="#a5fd77b75ab2dece67e46c12e2c149837">snaky_destroy_attrib_list()</a>, <a class="el" href="#a231d78ddb66ab2ce2af01180c115c86b">snaky_file_exists()</a>, <a class="el" href="#ad24df55249971f1dde07e99effd1e45b">snaky_find_end_of_array()</a>, <a class="el" href="#a8ebfaddd371284a79bcb860800db82c3">snaky_find_end_of_attribs()</a>, <a class="el" href="#adb38569f47ba4eec3a420e19f256fcb6">snaky_free_str()</a>, <a class="el" href="#a22640e4bd097d6cce824cfe43322ac77">snaky_generate_attrib_list()</a>, <a class="el" href="#a5f4841ccc76daacc04e6d83c86d166bd">snaky_generate_attrib_map()</a>, <a class="el" href="#ab89fbbd6ec510d97711705dc7358ef92">snaky_get_file_size()</a>, <a class="el" href="#a7e0033b1893d4b75e8c93d46eb19a343">snaky_get_next_line()</a>, <a class="el" href="#ab0a631df25d2e8e2580b69fe77bc06d8">snaky_goto_attrib()</a>, <a class="el" href="#a257b9b23f09b67af4ec7885520eaa4ac">snaky_goto_label()</a>, <a class="el" href="#acb6c07a34e88d0566f08bc6a7e7b531b">snaky_parse_bool()</a>, <a class="el" href="#abd7568243e6f4317e1a79f76ef47eacc">snaky_parse_char()</a>, <a class="el" href="#a1fe6ec61865ab2825cf106ae39ad40c3">snaky_parse_data_type()</a>, <a class="el" href="#ae2a63bf848c515a4d33144d623b3feb2">snaky_parse_double()</a>, <a class="el" href="#ab8d2ed3e160c9b57660c127a206bda3b">snaky_parse_float()</a>, <a class="el" href="#ab73f398fa2afbd50d27a255c90d49552">snaky_parse_int()</a>, <a class="el" href="#a66060a7c37d0dc91a2697ce5daf4b9c8">snaky_parse_target_attrib_value()</a>, <a class="el" href="#a624bf8ac1d74bbe58ee1245f85c2b181">snaky_parse_uint()</a>, <a class="el" href="#ad6ba3a921e4d4ff24a6050ab896b1ebc">snaky_parse_value()</a>, <a class="el" href="#a5ea80df74ab38056db5753a4a5b42837">snaky_prepare_str()</a>, <a class="el" href="#a47bbfccb208cfdad668bee424e1d74e7">snaky_read_attrib_buf()</a>, <a class="el" href="#a511ad041a943f39b8034adbe25db1338">snaky_read_attrib_str()</a>, <a class="el" href="#a3df9a91b7f249459a7dbf5c0f9c53a79">snaky_read_file_buf()</a>, <a class="el" href="#a4b3c9507ef87341b8f850a3a0edeac77">snaky_read_file_map()</a>, <a class="el" href="#a00c52fd05d0ddba56801f5d63e320d6b">snaky_read_file_str()</a>, <a class="el" href="#af22ea2850eb89e9c3b40ef7a71c5c3a3">snaky_read_object()</a>, <a class="el" href="#a50efc16466b89296c2e2e1f10aa7b724">snaky_read_target_attrib_buf()</a>, <a class="el" href="#ac67e9e6aee3e9b899e3b18c8a0825c0c">snaky_read_target_attrib_str()</a>, <a class="el" href="#a93f20aad38ebea1c641e9bdd16e4f0e5">snaky_realloc_str()</a>, <a class="el" href="#a8c05b9c38befbb55359b23f5bb702260">snaky_remove_attrib_buf()</a>, <a class="el" href="#a5e1ef710bf613cd186e2f844ca653187">snaky_remove_attrib_str()</a>, <a class="el" href="#ae04d81add5855bfe411ee0c1eb4db96f">snaky_remove_attribs_buf()</a>, <a class="el" href="#ac8ce0bc9e7110aae436b8ec04ab6cd8f">snaky_remove_attribs_str()</a>, <a class="el" href="#ad614b94dcdafaa36e2fa4a452b731bb7">snaky_set_attrib_buf()</a>, <a class="el" href="#a16c2fabb8799cc284d5de15c65ebc556">snaky_set_attrib_str()</a>, <a class="el" href="#a420ea27f186f163ebd3ce26789efad67">snaky_set_attribs_buf()</a>, <a class="el" href="#afb3dbb8b629e0840fda875620c859d22">snaky_set_attribs_str()</a>, <a class="el" href="#abf870b4a7ae77c4a33e8556b1f593432">snaky_skip_whitespace()</a>, <a class="el" href="#aaa51a6c0095225b2321f462031d97e57">snaky_skip_whitespace_reverse()</a>, <a class="el" href="#a1f23337e84f6cef706044bdd5b5bfd56">snaky_strcat()</a>, <a class="el" href="#ab058641635d9eb8a5dbd0a7a8e379774">snaky_strcpy()</a>, <a class="el" href="#ac413cb6f58f997537271b5ee64fa2a2c">snaky_strequals()</a>, <a class="el" href="#a8394feb29940c9bf0ee3790f97ab7b79">snaky_write_file_buf()</a>, and <a class="el" href="#ae85e626ffb1be672db327ddd90c0a03e">snaky_write_file_map()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a67a4cd1303f061723f72dd629fcceac6">snaky_add_attrib_buf()</a>, <a class="el" href="#aee96aabe209c4b23cf3bdb070e18ab59">snaky_add_attrib_str()</a>, <a class="el" href="#a871d0d10d99f79fc7f38c893f59b645c">snaky_count_attribs()</a>, <a class="el" href="#a9546877dff3e9b2ef095b1fb54fff6ed">snaky_create()</a>, <a class="el" href="#a0b088cb0018e05f999810d5f8d9d2739">snaky_create_custom_config()</a>, <a class="el" href="#a1c3b6eab28146e2f360bb5adf95ec448">snaky_create_str()</a>, <a class="el" href="#a92cd9a8e58583c37e290460d0faa5855">snaky_destroy()</a>, <a class="el" href="#a5fd77b75ab2dece67e46c12e2c149837">snaky_destroy_attrib_list()</a>, <a class="el" href="#aba70e1aa48c0067fc77574795e5ab07e">snaky_export_attribs()</a>, <a class="el" href="#a231d78ddb66ab2ce2af01180c115c86b">snaky_file_exists()</a>, <a class="el" href="#ad24df55249971f1dde07e99effd1e45b">snaky_find_end_of_array()</a>, <a class="el" href="#a8ebfaddd371284a79bcb860800db82c3">snaky_find_end_of_attribs()</a>, <a class="el" href="#adb38569f47ba4eec3a420e19f256fcb6">snaky_free_str()</a>, <a class="el" href="#a22640e4bd097d6cce824cfe43322ac77">snaky_generate_attrib_list()</a>, <a class="el" href="#a5f4841ccc76daacc04e6d83c86d166bd">snaky_generate_attrib_map()</a>, <a class="el" href="#ab89fbbd6ec510d97711705dc7358ef92">snaky_get_file_size()</a>, <a class="el" href="#a7e0033b1893d4b75e8c93d46eb19a343">snaky_get_next_line()</a>, <a class="el" href="#ab0a631df25d2e8e2580b69fe77bc06d8">snaky_goto_attrib()</a>, <a class="el" href="#a257b9b23f09b67af4ec7885520eaa4ac">snaky_goto_label()</a>, <a class="el" href="#af522052e709b95f967d058d3f6de232b">snaky_parse_data_type()</a>, <a class="el" href="#afec7c78b42b82dfd6366de8690c89504">snaky_parse_target_attrib_value()</a>, <a class="el" href="#a5ea80df74ab38056db5753a4a5b42837">snaky_prepare_str()</a>, <a class="el" href="#a47bbfccb208cfdad668bee424e1d74e7">snaky_read_attrib_buf()</a>, <a class="el" href="#a511ad041a943f39b8034adbe25db1338">snaky_read_attrib_str()</a>, <a class="el" href="#a3df9a91b7f249459a7dbf5c0f9c53a79">snaky_read_file_buf()</a>, <a class="el" href="#a4b3c9507ef87341b8f850a3a0edeac77">snaky_read_file_map()</a>, <a class="el" href="#a00c52fd05d0ddba56801f5d63e320d6b">snaky_read_file_str()</a>, <a class="el" href="#af22ea2850eb89e9c3b40ef7a71c5c3a3">snaky_read_object()</a>, <a class="el" href="#a50efc16466b89296c2e2e1f10aa7b724">snaky_read_target_attrib_buf()</a>, <a class="el" href="#ac67e9e6aee3e9b899e3b18c8a0825c0c">snaky_read_target_attrib_str()</a>, <a class="el" href="#a93f20aad38ebea1c641e9bdd16e4f0e5">snaky_realloc_str()</a>, <a class="el" href="#a8c05b9c38befbb55359b23f5bb702260">snaky_remove_attrib_buf()</a>, <a class="el" href="#a5e1ef710bf613cd186e2f844ca653187">snaky_remove_attrib_str()</a>, <a class="el" href="#ae04d81add5855bfe411ee0c1eb4db96f">snaky_remove_attribs_buf()</a>, <a class="el" href="#ac8ce0bc9e7110aae436b8ec04ab6cd8f">snaky_remove_attribs_str()</a>, <a class="el" href="#ad614b94dcdafaa36e2fa4a452b731bb7">snaky_set_attrib_buf()</a>, <a class="el" href="#a16c2fabb8799cc284d5de15c65ebc556">snaky_set_attrib_str()</a>, <a class="el" href="#a420ea27f186f163ebd3ce26789efad67">snaky_set_attribs_buf()</a>, <a class="el" href="#afb3dbb8b629e0840fda875620c859d22">snaky_set_attribs_str()</a>, <a class="el" href="#abf870b4a7ae77c4a33e8556b1f593432">snaky_skip_whitespace()</a>, <a class="el" href="#aaa51a6c0095225b2321f462031d97e57">snaky_skip_whitespace_reverse()</a>, <a class="el" href="#a1f23337e84f6cef706044bdd5b5bfd56">snaky_strcat()</a>, <a class="el" href="#ab058641635d9eb8a5dbd0a7a8e379774">snaky_strcpy()</a>, <a class="el" href="#ac413cb6f58f997537271b5ee64fa2a2c">snaky_strequals()</a>, <a class="el" href="#a8394feb29940c9bf0ee3790f97ab7b79">snaky_write_file_buf()</a>, and <a class="el" href="#ae85e626ffb1be672db327ddd90c0a03e">snaky_write_file_map()</a>.</p>
 
 </div>
 </div>
@@ -259,7 +232,7 @@ Functions</h2></td></tr>
 <p>The default buffer size is 256. The default size of char buffers in snaky_strings.</p>
 <p>To override this value, define SNAKY_CUSTOM_BUF_SIZE and set it equal to your custom buffer size. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00038">38</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00039">39</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -276,7 +249,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <p>Represents any kind of invalid value within snaky_strings. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00059">59</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00060">60</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -291,9 +264,9 @@ Functions</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>When defining custom functions using <a class="el" href="../../de/d18/structsnaky__func.html">snaky_func</a> functions, this value represents the maximum value of arguments that can be passed into a single <a class="el" href="../../de/d18/structsnaky__func.html">snaky_func</a> function. </p>
+<p>When defining custom functions using snaky_func functions, this value represents the maximum value of arguments that can be passed into a single snaky_func function. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00076">76</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00077">77</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -310,7 +283,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <p>The max amount of dimensions a single array can have. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00070">70</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00071">71</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -327,7 +300,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <p>When trying to parse a target attribute using nested attributes, such as "obj.a.b", the max number of chained attributes allowed is equal to this value. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00066">66</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00067">67</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -345,7 +318,7 @@ Functions</h2></td></tr>
 <p>Define SNAKY_CUSTOM_MAX_LINE_LEN to change the default maximum line length of snaky_strings files.</p>
 <p>The default max line length is 256. The default maximum line length in a snaky_strings file. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00053">53</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00054">54</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -362,7 +335,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <p>Indicates an attribute has no value assigned to it when parsed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00082">82</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00083">83</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -429,21 +402,6 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a3d42d9e7ec78ed5e4c7d1c114fb28fc9" name="a3d42d9e7ec78ed5e4c7d1c114fb28fc9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3d42d9e7ec78ed5e4c7d1c114fb28fc9">&#9670;&#160;</a></span>snaky_constants_map</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">typedef struct snaky_constants_map snaky_constants_map</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>A map of registered constants. </p>
-
-</div>
-</div>
 <a id="a0744a259a42bb15a036f9b10fb29f170" name="a0744a259a42bb15a036f9b10fb29f170"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a0744a259a42bb15a036f9b10fb29f170">&#9670;&#160;</a></span>snaky_context</h2>
 
@@ -473,73 +431,6 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <p>The different data types in snaky_strings.</p>
 <dl class="section note"><dt>Note</dt><dd>snaky_strings does not use pointers or strings as data types. This means that custom expression functions should always return a numerical, character, or boolean result. </dd></dl>
-
-</div>
-</div>
-<a id="aee983f7f71e5512a0285c92a24ef93f5" name="aee983f7f71e5512a0285c92a24ef93f5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aee983f7f71e5512a0285c92a24ef93f5">&#9670;&#160;</a></span>snaky_eval_func</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">typedef double(* snaky_eval_func) (double)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Single-argument functions that are evaluated in attribute strings.</p>
-<p>They should take in a single double value, and return a single double value. </p>
-
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00481">481</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
-
-</div>
-</div>
-<a id="ae4325f92ebb0ad14ea6adf3b28111e82" name="ae4325f92ebb0ad14ea6adf3b28111e82"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae4325f92ebb0ad14ea6adf3b28111e82">&#9670;&#160;</a></span>snaky_eval_funcs_map</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">typedef struct snaky_eval_funcs_map snaky_eval_funcs_map</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>A map of simple evaluation functions.</p>
-<dl class="section see"><dt>See also</dt><dd><a class="el" href="#aee983f7f71e5512a0285c92a24ef93f5">snaky_eval_func</a> </dd></dl>
-
-</div>
-</div>
-<a id="a2cb6cdf1f3db1cb839b0e62b040abf36" name="a2cb6cdf1f3db1cb839b0e62b040abf36"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2cb6cdf1f3db1cb839b0e62b040abf36">&#9670;&#160;</a></span>snaky_func</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">typedef struct snaky_func snaky_func</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>A snaky_function is like an evaluation function but can have multiple arguments and a custom return type.</p>
-<dl class="section see"><dt>See also</dt><dd><a class="el" href="../../d6/d58/structsnaky__funcs__map.html">snaky_funcs_map</a> </dd></dl>
-
-</div>
-</div>
-<a id="a49848bbce9eac914057f3920547b35b5" name="a49848bbce9eac914057f3920547b35b5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a49848bbce9eac914057f3920547b35b5">&#9670;&#160;</a></span>snaky_funcs_map</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">typedef struct snaky_funcs_map snaky_funcs_map</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>A map of generic functions.</p>
-<p>These functions are more flexible than the simple evaluation functions, as they can have multiple arguments and they also have a customizable return type.</p>
-<dl class="section see"><dt>See also</dt><dd><a class="el" href="../../de/d18/structsnaky__func.html">snaky_func</a> </dd></dl>
 
 </div>
 </div>
@@ -620,19 +511,7 @@ Functions</h2></td></tr>
 <p>The different data types in snaky_strings.</p>
 <dl class="section note"><dt>Note</dt><dd>snaky_strings does not use pointers or strings as data types. This means that custom expression functions should always return a numerical, character, or boolean result. </dd></dl>
 <table class="fieldtable">
-<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3ba15e8be7bba6032ecf519610c260a8f05" name="a928561b306efa10e97e0b0879ae8fe3ba15e8be7bba6032ecf519610c260a8f05"></a>SNAKY_CHAR&#160;</td><td class="fielddoc"><p>Represents the character type. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3ba5a48640d3210013cddbbe54ac72c7bce" name="a928561b306efa10e97e0b0879ae8fe3ba5a48640d3210013cddbbe54ac72c7bce"></a>SNAKY_BOOL&#160;</td><td class="fielddoc"><p>Represents the boolean type. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35" name="a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35"></a>SNAKY_INT&#160;</td><td class="fielddoc"><p>Represents the signed integer type. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3bad1970cd04d6d90a35c0a5c3349f70e3f" name="a928561b306efa10e97e0b0879ae8fe3bad1970cd04d6d90a35c0a5c3349f70e3f"></a>SNAKY_UINT&#160;</td><td class="fielddoc"><p>Represents the unsigned integer type. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3baf95331d639c52bd68d78f751ef9d4076" name="a928561b306efa10e97e0b0879ae8fe3baf95331d639c52bd68d78f751ef9d4076"></a>SNAKY_FLOAT&#160;</td><td class="fielddoc"><p>Represents the float type. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3ba6ae3d3319899afd1ed93ae5378099e41" name="a928561b306efa10e97e0b0879ae8fe3ba6ae3d3319899afd1ed93ae5378099e41"></a>SNAKY_DOUBLE&#160;</td><td class="fielddoc"><p>Represents the double type. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45" name="a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45"></a>SNAKY_ARRAY&#160;</td><td class="fielddoc"><p>Represents the array type. </p>
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45" name="a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45"></a>SNAKY_ARRAY&#160;</td><td class="fielddoc"><p>Represents the array type. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b" name="a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b"></a>SNAKY_STRING&#160;</td><td class="fielddoc"><p>Represents the string type.</p>
 <dl class="section important"><dt>Important</dt><dd>When parsing attributes, this becomes the default data type. </dd></dl>
@@ -641,28 +520,16 @@ Functions</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00148">148</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
-<div class="fragment"><div class="line"><span class="lineno">  149</span>{</div>
-<div class="line"><span class="lineno">  153</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3ba15e8be7bba6032ecf519610c260a8f05">SNAKY_CHAR</a>,</div>
-<div class="line"><span class="lineno">  157</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3ba5a48640d3210013cddbbe54ac72c7bce">SNAKY_BOOL</a>,</div>
-<div class="line"><span class="lineno">  161</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35">SNAKY_INT</a>,</div>
-<div class="line"><span class="lineno">  165</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bad1970cd04d6d90a35c0a5c3349f70e3f">SNAKY_UINT</a>,</div>
-<div class="line"><span class="lineno">  169</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3baf95331d639c52bd68d78f751ef9d4076">SNAKY_FLOAT</a>,</div>
-<div class="line"><span class="lineno">  173</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3ba6ae3d3319899afd1ed93ae5378099e41">SNAKY_DOUBLE</a>,</div>
-<div class="line"><span class="lineno">  177</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45">SNAKY_ARRAY</a>,</div>
-<div class="line"><span class="lineno">  184</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b">SNAKY_STRING</a>,</div>
-<div class="line"><span class="lineno">  188</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced">SNAKY_OBJECT</a></div>
-<div class="line"><span class="lineno">  189</span>} <a class="code hl_enumeration" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a>;</div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3b"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a></div><div class="ttdeci">snaky_data_type</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00148">snaky_strings.h:149</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3ba15e8be7bba6032ecf519610c260a8f05"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3ba15e8be7bba6032ecf519610c260a8f05">SNAKY_CHAR</a></div><div class="ttdeci">@ SNAKY_CHAR</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00153">snaky_strings.h:153</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45">SNAKY_ARRAY</a></div><div class="ttdeci">@ SNAKY_ARRAY</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00177">snaky_strings.h:177</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3ba5a48640d3210013cddbbe54ac72c7bce"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3ba5a48640d3210013cddbbe54ac72c7bce">SNAKY_BOOL</a></div><div class="ttdeci">@ SNAKY_BOOL</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00157">snaky_strings.h:157</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3ba6ae3d3319899afd1ed93ae5378099e41"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3ba6ae3d3319899afd1ed93ae5378099e41">SNAKY_DOUBLE</a></div><div class="ttdeci">@ SNAKY_DOUBLE</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00173">snaky_strings.h:173</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced">SNAKY_OBJECT</a></div><div class="ttdeci">@ SNAKY_OBJECT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00188">snaky_strings.h:188</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3bad1970cd04d6d90a35c0a5c3349f70e3f"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3bad1970cd04d6d90a35c0a5c3349f70e3f">SNAKY_UINT</a></div><div class="ttdeci">@ SNAKY_UINT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00165">snaky_strings.h:165</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35">SNAKY_INT</a></div><div class="ttdeci">@ SNAKY_INT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00161">snaky_strings.h:161</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b">SNAKY_STRING</a></div><div class="ttdeci">@ SNAKY_STRING</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00184">snaky_strings.h:184</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3baf95331d639c52bd68d78f751ef9d4076"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3baf95331d639c52bd68d78f751ef9d4076">SNAKY_FLOAT</a></div><div class="ttdeci">@ SNAKY_FLOAT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00169">snaky_strings.h:169</a></div></div>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00121">121</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<div class="fragment"><div class="line"><span class="lineno">  122</span>{</div>
+<div class="line"><span class="lineno">  126</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45">SNAKY_ARRAY</a> = EXPRIUM_DOUBLE + 1, <span class="comment">// pick up after EXPRIUM_DOUBLE</span></div>
+<div class="line"><span class="lineno">  133</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b">SNAKY_STRING</a>,</div>
+<div class="line"><span class="lineno">  137</span>    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced">SNAKY_OBJECT</a></div>
+<div class="line"><span class="lineno">  138</span>} <a class="code hl_enumeration" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a>;</div>
+<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3b"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a></div><div class="ttdeci">snaky_data_type</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00121">snaky_strings.h:122</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45">SNAKY_ARRAY</a></div><div class="ttdeci">@ SNAKY_ARRAY</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00126">snaky_strings.h:126</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced">SNAKY_OBJECT</a></div><div class="ttdeci">@ SNAKY_OBJECT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00137">snaky_strings.h:137</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b"><div class="ttname"><a href="#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b">SNAKY_STRING</a></div><div class="ttdeci">@ SNAKY_STRING</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00133">snaky_strings.h:133</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -689,16 +556,16 @@ Functions</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00402">402</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
-<div class="fragment"><div class="line"><span class="lineno">  403</span>{</div>
-<div class="line"><span class="lineno">  426</span>    <a class="code hl_enumvalue" href="#a8117c407ffac2f119d28e31781ccf823a65841eb230e43e89c287041b41ce14eb">SNAKY_FWRITE_TEXT</a>,</div>
-<div class="line"><span class="lineno">  431</span>    <a class="code hl_enumvalue" href="#a8117c407ffac2f119d28e31781ccf823a0e9fcda582bc8e8df7167ea24dded1a3">SNAKY_FWRITE_BINARY</a>,</div>
-<div class="line"><span class="lineno">  437</span>    <a class="code hl_enumvalue" href="#a8117c407ffac2f119d28e31781ccf823a790022021e7f94b16ebf2ab59f74f1af">SNAKY_FWRITE_ENCRYPT</a></div>
-<div class="line"><span class="lineno">  438</span>} <a class="code hl_enumeration" href="#a8117c407ffac2f119d28e31781ccf823">snaky_fwrite_mode</a>;</div>
-<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823">snaky_fwrite_mode</a></div><div class="ttdeci">snaky_fwrite_mode</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00402">snaky_strings.h:403</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823a0e9fcda582bc8e8df7167ea24dded1a3"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823a0e9fcda582bc8e8df7167ea24dded1a3">SNAKY_FWRITE_BINARY</a></div><div class="ttdeci">@ SNAKY_FWRITE_BINARY</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00431">snaky_strings.h:431</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823a65841eb230e43e89c287041b41ce14eb"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823a65841eb230e43e89c287041b41ce14eb">SNAKY_FWRITE_TEXT</a></div><div class="ttdeci">@ SNAKY_FWRITE_TEXT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00426">snaky_strings.h:426</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823a790022021e7f94b16ebf2ab59f74f1af"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823a790022021e7f94b16ebf2ab59f74f1af">SNAKY_FWRITE_ENCRYPT</a></div><div class="ttdeci">@ SNAKY_FWRITE_ENCRYPT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00437">snaky_strings.h:437</a></div></div>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00379">379</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<div class="fragment"><div class="line"><span class="lineno">  380</span>{</div>
+<div class="line"><span class="lineno">  403</span>    <a class="code hl_enumvalue" href="#a8117c407ffac2f119d28e31781ccf823a65841eb230e43e89c287041b41ce14eb">SNAKY_FWRITE_TEXT</a>,</div>
+<div class="line"><span class="lineno">  408</span>    <a class="code hl_enumvalue" href="#a8117c407ffac2f119d28e31781ccf823a0e9fcda582bc8e8df7167ea24dded1a3">SNAKY_FWRITE_BINARY</a>,</div>
+<div class="line"><span class="lineno">  414</span>    <a class="code hl_enumvalue" href="#a8117c407ffac2f119d28e31781ccf823a790022021e7f94b16ebf2ab59f74f1af">SNAKY_FWRITE_ENCRYPT</a></div>
+<div class="line"><span class="lineno">  415</span>} <a class="code hl_enumeration" href="#a8117c407ffac2f119d28e31781ccf823">snaky_fwrite_mode</a>;</div>
+<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823">snaky_fwrite_mode</a></div><div class="ttdeci">snaky_fwrite_mode</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00379">snaky_strings.h:380</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823a0e9fcda582bc8e8df7167ea24dded1a3"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823a0e9fcda582bc8e8df7167ea24dded1a3">SNAKY_FWRITE_BINARY</a></div><div class="ttdeci">@ SNAKY_FWRITE_BINARY</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00408">snaky_strings.h:408</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823a65841eb230e43e89c287041b41ce14eb"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823a65841eb230e43e89c287041b41ce14eb">SNAKY_FWRITE_TEXT</a></div><div class="ttdeci">@ SNAKY_FWRITE_TEXT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00403">snaky_strings.h:403</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a8117c407ffac2f119d28e31781ccf823a790022021e7f94b16ebf2ab59f74f1af"><div class="ttname"><a href="#a8117c407ffac2f119d28e31781ccf823a790022021e7f94b16ebf2ab59f74f1af">SNAKY_FWRITE_ENCRYPT</a></div><div class="ttdeci">@ SNAKY_FWRITE_ENCRYPT</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00414">snaky_strings.h:414</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -728,16 +595,16 @@ Functions</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00362">362</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
-<div class="fragment"><div class="line"><span class="lineno">  363</span>{</div>
-<div class="line"><span class="lineno">  371</span>    <a class="code hl_enumvalue" href="#a26cef4b2770a5171376920fedf2852f4a0303690e8f04b9e9598eac2e5be396db">SNAKY_GOTO_START</a>,</div>
-<div class="line"><span class="lineno">  377</span>    <a class="code hl_enumvalue" href="#a26cef4b2770a5171376920fedf2852f4a52d466cd024e2548c66713fb3245a2a1">SNAKY_GOTO_END</a>,</div>
-<div class="line"><span class="lineno">  396</span>    <a class="code hl_enumvalue" href="#a26cef4b2770a5171376920fedf2852f4a092a4924ca76d413c4f1bd60d4614e1d">SNAKY_GOTO_STR_END</a></div>
-<div class="line"><span class="lineno">  397</span>} <a class="code hl_enumeration" href="#a26cef4b2770a5171376920fedf2852f4">snaky_goto_pos</a>;</div>
-<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4">snaky_goto_pos</a></div><div class="ttdeci">snaky_goto_pos</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00362">snaky_strings.h:363</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4a0303690e8f04b9e9598eac2e5be396db"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4a0303690e8f04b9e9598eac2e5be396db">SNAKY_GOTO_START</a></div><div class="ttdeci">@ SNAKY_GOTO_START</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00371">snaky_strings.h:371</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4a092a4924ca76d413c4f1bd60d4614e1d"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4a092a4924ca76d413c4f1bd60d4614e1d">SNAKY_GOTO_STR_END</a></div><div class="ttdeci">@ SNAKY_GOTO_STR_END</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00396">snaky_strings.h:396</a></div></div>
-<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4a52d466cd024e2548c66713fb3245a2a1"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4a52d466cd024e2548c66713fb3245a2a1">SNAKY_GOTO_END</a></div><div class="ttdeci">@ SNAKY_GOTO_END</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00377">snaky_strings.h:377</a></div></div>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00339">339</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<div class="fragment"><div class="line"><span class="lineno">  340</span>{</div>
+<div class="line"><span class="lineno">  348</span>    <a class="code hl_enumvalue" href="#a26cef4b2770a5171376920fedf2852f4a0303690e8f04b9e9598eac2e5be396db">SNAKY_GOTO_START</a>,</div>
+<div class="line"><span class="lineno">  354</span>    <a class="code hl_enumvalue" href="#a26cef4b2770a5171376920fedf2852f4a52d466cd024e2548c66713fb3245a2a1">SNAKY_GOTO_END</a>,</div>
+<div class="line"><span class="lineno">  373</span>    <a class="code hl_enumvalue" href="#a26cef4b2770a5171376920fedf2852f4a092a4924ca76d413c4f1bd60d4614e1d">SNAKY_GOTO_STR_END</a></div>
+<div class="line"><span class="lineno">  374</span>} <a class="code hl_enumeration" href="#a26cef4b2770a5171376920fedf2852f4">snaky_goto_pos</a>;</div>
+<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4">snaky_goto_pos</a></div><div class="ttdeci">snaky_goto_pos</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00339">snaky_strings.h:340</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4a0303690e8f04b9e9598eac2e5be396db"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4a0303690e8f04b9e9598eac2e5be396db">SNAKY_GOTO_START</a></div><div class="ttdeci">@ SNAKY_GOTO_START</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00348">snaky_strings.h:348</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4a092a4924ca76d413c4f1bd60d4614e1d"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4a092a4924ca76d413c4f1bd60d4614e1d">SNAKY_GOTO_STR_END</a></div><div class="ttdeci">@ SNAKY_GOTO_STR_END</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00373">snaky_strings.h:373</a></div></div>
+<div class="ttc" id="asnaky__strings_8h_html_a26cef4b2770a5171376920fedf2852f4a52d466cd024e2548c66713fb3245a2a1"><div class="ttname"><a href="#a26cef4b2770a5171376920fedf2852f4a52d466cd024e2548c66713fb3245a2a1">SNAKY_GOTO_END</a></div><div class="ttdeci">@ SNAKY_GOTO_END</div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00354">snaky_strings.h:354</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -944,137 +811,6 @@ vl_create() </dd>
 
 </div>
 </div>
-<a id="ace4f1f68fbe9450fc877fe793328abb9" name="ace4f1f68fbe9450fc877fe793328abb9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ace4f1f68fbe9450fc877fe793328abb9">&#9670;&#160;</a></span>snaky_define_constant()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_define_constant </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Registers a constant that can be used in attribute strings later.</p>
-<p>Constants are single string values, such as 'PI' and should be equal to a single value.</p>
-<dl class="section note"><dt>Note</dt><dd>It is recommended to make all constants uppercase to keep them clearly separated from other values or functions.</dd></dl>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">str</td><td>The constant to define. </td></tr>
-    <tr><td class="paramname">value</td><td>The value of the constant.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="ac4fd31fbc44f3c981bee99d657e118e8" name="ac4fd31fbc44f3c981bee99d657e118e8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac4fd31fbc44f3c981bee99d657e118e8">&#9670;&#160;</a></span>snaky_define_eval_function()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_define_eval_function </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="#aee983f7f71e5512a0285c92a24ef93f5">snaky_eval_func</a></td>          <td class="paramname"><span class="paramname"><em>func</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Registers an evaluation function that can be used in mathematical expressions in attribute strings later.</p>
-<p>Evaluation functions are single string values, such as 'sin' or 'round' and should take in a single value, and return a single result.</p>
-<p>When using functions in attribute strings, you must use the function name, then an opening '(' followed by the value, and then a closing ').'</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">str</td><td>The name of the function that will be used in the attribute string. </td></tr>
-    <tr><td class="paramname">func</td><td>A pointer to the function to use.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure.</dd></dl>
-<dl class="section see"><dt>See also</dt><dd><a class="el" href="#aee983f7f71e5512a0285c92a24ef93f5">snaky_eval_func</a> </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="af77bec19202156b7249efc9b3c3dba07" name="af77bec19202156b7249efc9b3c3dba07"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af77bec19202156b7249efc9b3c3dba07">&#9670;&#160;</a></span>snaky_define_function()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_define_function </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a></td>          <td class="paramname"><span class="paramname"><em>return_type</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>func</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>num_args</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Registers a normal function that can be used in attribute strings later.</p>
-<p>A normal function can be customized more than an evaluation function. The return type, as well as a generic pointer to a list or structure of arguments is required.</p>
-<dl class="section note"><dt>Note</dt><dd>The internal function should take in a const char*, which will be equal to the string value of the attribute parsed inside of the function call.</dd></dl>
-<dl class="section important"><dt>Important</dt><dd>A mismatch in return type or argument type may result in undefined behavior.</dd></dl>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">str</td><td>The name of the function that will be used in the attribute string. </td></tr>
-    <tr><td class="paramname">return_type</td><td>The data type that is returned by the function. </td></tr>
-    <tr><td class="paramname">func</td><td>A pointer to the function to use. The function should return the same type as 'return_type,' and it should have 2 parameters: a float* representing the generic array of arguments represented as float values, and a size_t representing the number of arguments in the array. </td></tr>
-    <tr><td class="paramname">num_args</td><td>The expected number of arguments the function will take in.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section see"><dt>See also</dt><dd><a class="el" href="#ac4fd31fbc44f3c981bee99d657e118e8">snaky_define_eval_function()</a> </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
 <a id="a92cd9a8e58583c37e290460d0faa5855" name="a92cd9a8e58583c37e290460d0faa5855"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a92cd9a8e58583c37e290460d0faa5855">&#9670;&#160;</a></span>snaky_destroy()</h2>
 
@@ -1113,6 +849,32 @@ vl_create() </dd>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a22640e4bd097d6cce824cfe43322ac77">snaky_generate_attrib_list()</a> </dd>
 <dd>
 <a class="el" href="../../d9/dbf/structsnaky__attrib__list.html">snaky_attrib_list</a> </dd></dl>
+
+<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
+
+</div>
+</div>
+<a id="aba70e1aa48c0067fc77574795e5ab07e" name="aba70e1aa48c0067fc77574795e5ab07e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aba70e1aa48c0067fc77574795e5ab07e">&#9670;&#160;</a></span>snaky_export_attribs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_export_attribs </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Reads all numerical attributes within an attribute string and defines them in Exprium so they can be properly evaluated later.</p>
+<dl class="section important"><dt>Important</dt><dd>All numerical values must have a valid ': DATA_TYPE' identifier.</dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
 
 <p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
 
@@ -1415,75 +1177,8 @@ vl_create() </dd>
 
 </div>
 </div>
-<a id="acb6c07a34e88d0566f08bc6a7e7b531b" name="acb6c07a34e88d0566f08bc6a7e7b531b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#acb6c07a34e88d0566f08bc6a7e7b531b">&#9670;&#160;</a></span>snaky_parse_bool()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_parse_bool </td>
-          <td>(</td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Reads a boolean attribute value and obtains the actual bool equivalent of it.</p>
-<dl class="section note"><dt>Note</dt><dd>The "OPPOSITE" attribute value is not accepted here.</dd>
-<dd>
-Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'</dd></dl>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">str</td><td>The string holding the boolean attribute value. This is not an attribute string. </td></tr>
-    <tr><td class="paramname">out_value</td><td>A pointer to a bool where the parsed value should be placed.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="abd7568243e6f4317e1a79f76ef47eacc" name="abd7568243e6f4317e1a79f76ef47eacc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abd7568243e6f4317e1a79f76ef47eacc">&#9670;&#160;</a></span>snaky_parse_char()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_parse_char </td>
-          <td>(</td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">char *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Reads a character attribute value and obtains the actual char equivalent of it.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">str</td><td>The string holding the character attribute value. This is not an attribute string. </td></tr>
-    <tr><td class="paramname">out_value</td><td>A pointer to a char where the parsed value should be placed.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="a1fe6ec61865ab2825cf106ae39ad40c3" name="a1fe6ec61865ab2825cf106ae39ad40c3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1fe6ec61865ab2825cf106ae39ad40c3">&#9670;&#160;</a></span>snaky_parse_data_type()</h2>
+<a id="af522052e709b95f967d058d3f6de232b" name="af522052e709b95f967d058d3f6de232b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af522052e709b95f967d058d3f6de232b">&#9670;&#160;</a></span>snaky_parse_data_type()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1496,7 +1191,7 @@ Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'</dd></dl>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a></td>          <td class="paramname"><span class="paramname"><em>data_type</em></span>, </td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>data_type</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -1511,144 +1206,15 @@ Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'</dd></dl>
       </table>
 </div><div class="memdoc">
 <p>Parses a data type into a string.</p>
-<p>For example, if SNAKY_CHAR is used, the buffer given will be equal to "char." This also means the maximum required buffer size is only 7, since "double" is the longest possible data type parsed.</p>
+<p>For example, if EXPRIUM_CHAR is used, the buffer given will be equal to "char." This also means the maximum required buffer size is only 7, since "double" is the longest possible data type parsed.</p>
 <dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
 
 <p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
 
 </div>
 </div>
-<a id="ae2a63bf848c515a4d33144d623b3feb2" name="ae2a63bf848c515a4d33144d623b3feb2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae2a63bf848c515a4d33144d623b3feb2">&#9670;&#160;</a></span>snaky_parse_double()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_parse_double </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>origin</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Reads a double attribute value and obtains the actual double equivalent of it.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">origin</td><td>The start of the whole attribute string. </td></tr>
-    <tr><td class="paramname">str</td><td>The string holding the double attribute value. This is not an attribute string. </td></tr>
-    <tr><td class="paramname">out_value</td><td>A pointer to a double where the parsed value should be placed.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="ab8d2ed3e160c9b57660c127a206bda3b" name="ab8d2ed3e160c9b57660c127a206bda3b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab8d2ed3e160c9b57660c127a206bda3b">&#9670;&#160;</a></span>snaky_parse_float()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_parse_float </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>origin</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Reads a float attribute value and obtains the actual float equivalent of it.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">origin</td><td>The start of the whole attribute string. </td></tr>
-    <tr><td class="paramname">str</td><td>The string holding the float attribute value. This is not an attribute string. </td></tr>
-    <tr><td class="paramname">out_value</td><td>A pointer to a float where the parsed value should be placed.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="ab73f398fa2afbd50d27a255c90d49552" name="ab73f398fa2afbd50d27a255c90d49552"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab73f398fa2afbd50d27a255c90d49552">&#9670;&#160;</a></span>snaky_parse_int()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_parse_int </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>origin</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Reads an integer attribute value and obtains the actual int equivalent of it.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">origin</td><td>The start of the whole attribute string. </td></tr>
-    <tr><td class="paramname">str</td><td>The string holding the integer attribute value. This is not an attribute string. </td></tr>
-    <tr><td class="paramname">out_value</td><td>A pointer to an int where the parsed value should be placed.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="a66060a7c37d0dc91a2697ce5daf4b9c8" name="a66060a7c37d0dc91a2697ce5daf4b9c8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a66060a7c37d0dc91a2697ce5daf4b9c8">&#9670;&#160;</a></span>snaky_parse_target_attrib_value()</h2>
+<a id="afec7c78b42b82dfd6366de8690c89504" name="afec7c78b42b82dfd6366de8690c89504"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afec7c78b42b82dfd6366de8690c89504">&#9670;&#160;</a></span>snaky_parse_target_attrib_value()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1676,12 +1242,7 @@ Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'</dd></dl>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a></td>          <td class="paramname"><span class="paramname"><em>data_type</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>, </td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>data_type</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -1696,111 +1257,32 @@ Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'</dd></dl>
         <tr>
           <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype"><a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a> *</td>          <td class="paramname"><span class="paramname"><em>out_info</em></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
 <p>Reads an attribute value and inserts the read value into a block of memory.</p>
+<dl class="section important"><dt>Important</dt><dd>You must call snaky_export_attribs(...) before any parsing because the numerical values in the attribute string must be defined for Exprium to correctly evaluate any expressions.</dd></dl>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">origin</td><td>The origin of the whole attribute string. </td></tr>
     <tr><td class="paramname">start</td><td>Where the parsing should begin in the attribute string. In most cases, this may be equal to 'origin' unless you are using destination pointers like those in the <a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a> struct. </td></tr>
     <tr><td class="paramname">attrib_name</td><td>The name of the attribute to parse the value of. </td></tr>
     <tr><td class="paramname">data_type</td><td>The type of the element(s) being parsed. </td></tr>
-    <tr><td class="paramname">out_value</td><td>The block of memory where the parsed values should be placed. </td></tr>
     <tr><td class="paramname">num_elems</td><td>The number of total elements that should be parsed. For arrays, it should be equal to the total number of elements in the array excluding any nested arrays. For example, for this array: '[2, 4, 6],' the 'num_elems' value should be 3. But for this array: '[[2, 4, 6], [11, 13, 15]],' the 'num_elems' value should be 6, since there are 6 integers in the entire array. </td></tr>
     <tr><td class="paramname">elem_size</td><td>The size of each element being parsed. </td></tr>
+    <tr><td class="paramname">out_value</td><td>The block of memory where the parsed values should be placed. </td></tr>
     <tr><td class="paramname">out_info</td><td>A pointer to a <a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a> struct.</td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure.</dd></dl>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="../../d3/dde/structsnaky__attrib__info.html">snaky_attrib_info</a> </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="a624bf8ac1d74bbe58ee1245f85c2b181" name="a624bf8ac1d74bbe58ee1245f85c2b181"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a624bf8ac1d74bbe58ee1245f85c2b181">&#9670;&#160;</a></span>snaky_parse_uint()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_parse_uint </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>origin</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">unsigned int *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Reads an unsigned integer attribute value and obtains the actual int equivalent of it.</p>
-<dl class="section see"><dt>See also</dt><dd><a class="el" href="#ab73f398fa2afbd50d27a255c90d49552">snaky_parse_int()</a> </dd></dl>
-
-<p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
-
-</div>
-</div>
-<a id="ad6ba3a921e4d4ff24a6050ab896b1ebc" name="ad6ba3a921e4d4ff24a6050ab896b1ebc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad6ba3a921e4d4ff24a6050ab896b1ebc">&#9670;&#160;</a></span>snaky_parse_value()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="#ab290f4a5a4ddf97a9a0a845fb2e353be">SNAKY_API</a> int snaky_parse_value </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d7/d43/structsnaky__context.html">snaky_context</a> *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>origin</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>str</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a></td>          <td class="paramname"><span class="paramname"><em>target_type</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>out_value</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p>Parses a value into a specified type.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">origin</td><td>The start of the whole attribute string. </td></tr>
-    <tr><td class="paramname">str</td><td>The string containing the value to parse. </td></tr>
-    <tr><td class="paramname">target_type</td><td>The data type to parse the value into. </td></tr>
-    <tr><td class="paramname">out_value</td><td>Where the parsed value should be placed.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section important"><dt>Important</dt><dd>The SNAKY_ARRAY, SNAKY_STRING, and SNAKY_OBJECT data types do not work in this function.</dd></dl>
-<dl class="section return"><dt>Returns</dt><dd>1 on success, 0 on failure. </dd></dl>
 
 <p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
 
@@ -1892,7 +1374,7 @@ Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'</dd></dl>
 <p>Searches the given string for the very next attribute and tries to parse its value.</p>
 <dl class="section note"><dt>Note</dt><dd>Because this function parses the next attribute found, two buffers are required; one for the name of the attribute parsed, as well as one for its value.</dd></dl>
 <p>To automatically walk a string and its attributes, pass a pointer into 'out_info' and then on the next call use 'out_info.next_attrib_pos' as the 'start' argument.</p>
-<dl class="section important"><dt>Important</dt><dd>When data types are parsed within a string, it can go 2 routes. The first route is the explicit route: this means the user directly placed a ':DATA_TYPE' part into the name of the attribute. The second route is the implicit route. The function will try to determine the type of the value. Because of this, it will never assume the SNAKY_DOUBLE or SNAKY_CHAR types. It can only ever assume SNAKY_BOOL, SNAKY_INT, or SNAKY_FLOAT.</dd></dl>
+<dl class="section important"><dt>Important</dt><dd>When data types are parsed within a string, it can go 2 routes. The first route is the explicit route: this means the user directly placed a ':DATA_TYPE' part into the name of the attribute. The second route is the implicit route. The function will try to determine the type of the value. Because of this, it will never assume the EXPRIUM_DOUBLE or EXPRIUM_CHAR types. It can only ever assume EXPRIUM_BOOL, EXPRIUM_INT, or EXPRIUM_FLOAT.</dd></dl>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a50efc16466b89296c2e2e1f10aa7b724">snaky_read_target_attrib_buf()</a> </dd></dl>
 
 <p class="reference">References <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00015">SNAKY_API</a>.</p>
@@ -2120,31 +1602,31 @@ Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'</dd></dl>
 <div class="fragment"><div class="line"><a class="code hl_struct" href="../../d6/d54/structsnaky__obj__field.html">snaky_obj_field</a> fields[] = {</div>
 <div class="line">  {</div>
 <div class="line">    .name = <span class="stringliteral">&quot;vec2.x&quot;</span>,</div>
-<div class="line">    .data_type = <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35">SNAKY_INT</a>,</div>
+<div class="line">    .data_type = EXPRIUM_INT,</div>
 <div class="line">    .offset = offsetof(Vector2, x),</div>
 <div class="line">    .size = <span class="keyword">sizeof</span>(int)</div>
 <div class="line">    .count = 1</div>
 <div class="line">  },</div>
 <div class="line">  {</div>
 <div class="line">    .name = <span class="stringliteral">&quot;vec2.y&quot;</span>,</div>
-<div class="line">    .data_type = <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35">SNAKY_INT</a>,</div>
+<div class="line">    .data_type = EXPRIUM_INT,</div>
 <div class="line">    .offset = offsetof(Vector2, y),</div>
 <div class="line">    .size = <span class="keyword">sizeof</span>(int),</div>
 <div class="line">    .count = 1</div>
 <div class="line">  }</div>
 <div class="line">};</div>
-<div class="ttc" id="astructsnaky__obj__field_html"><div class="ttname"><a href="../../d6/d54/structsnaky__obj__field.html">snaky_obj_field</a></div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00317">snaky_strings.h:318</a></div></div>
+<div class="ttc" id="astructsnaky__obj__field_html"><div class="ttname"><a href="../../d6/d54/structsnaky__obj__field.html">snaky_obj_field</a></div><div class="ttdef"><b>Definition</b> <a href="../../da/dd1/snaky__strings_8h_source.html#l00294">snaky_strings.h:295</a></div></div>
 </div><!-- fragment --><p>OR it could look like this:</p>
 <div class="fragment"><div class="line"><a class="code hl_struct" href="../../d6/d54/structsnaky__obj__field.html">snaky_obj_field</a> fields[] = {</div>
 <div class="line">  {</div>
 <div class="line">    <span class="stringliteral">&quot;vec2.x&quot;</span>,</div>
-<div class="line">    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35">SNAKY_INT</a>,</div>
+<div class="line">    EXPRIUM_INT,</div>
 <div class="line">    offsetof(Vector2, x),</div>
 <div class="line">    <span class="keyword">sizeof</span>(int)</div>
 <div class="line">  },</div>
 <div class="line">  {</div>
 <div class="line">    <span class="stringliteral">&quot;vec2.y&quot;</span>,</div>
-<div class="line">    <a class="code hl_enumvalue" href="#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35">SNAKY_INT</a>,</div>
+<div class="line">    EXPRIUM_INT,</div>
 <div class="line">    offsetof(Vector2, y),</div>
 <div class="line">    <span class="keyword">sizeof</span>(int)</div>
 <div class="line">  },</div>

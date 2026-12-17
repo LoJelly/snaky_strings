@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['offset_0',['offset',['../d6/d54/structsnaky__obj__field.html#a16956eeec65a67af09010083032532ee',1,'snaky_obj_field']]]
+  ['parser_0',['parser',['../d7/d43/structsnaky__context.html#a03cfa917e9cc18b9dd0b9936eb4072c6',1,'snaky_context']]]
 ];

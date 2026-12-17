@@ -1,7 +1,7 @@
+#include "exprium.h"
 #define _USE_MATH_DEFINES
 
 #include <float.h>
-#include <math.h>
 #include <ctype.h>
 #include <string.h>
 #include "dynamic_array_spellbook.h"
@@ -35,8 +35,6 @@
 
 #define CHAINED_ATTRIB_DELIM '.'
 
-#define EXPR_OPENING '('
-#define EXPR_CLOSING ')'
 // strings can be created using "string" or 'string'
 #define DOUBLE_QUOTE '"'
 #define SINGLE_QUOTE '\''
@@ -44,151 +42,6 @@
 #define SELF_KEYWORD "SELF"
 #define PARENT_KEYWORD "PARENT"
 
-// custom functions used in attribute expressions:
-static double cstm_factorial(double f)
-{
-	if(f == 0)
-		return 1.0;
-
-	float ff = f;
-	while(f > 1)
-		ff *= (f -= 1);
-
-	return ff;
-}
-static double cstm_rads(double f)
-{
-	return f * (M_PI / 180.0);
-}
-static double cstm_abs(double f)
-{
-	return abs((int) f);
-}
-static double cstm_pow(double *args, size_t n)
-{
-	return pow(args[0], args[1]);
-}
-static double cstm_max(double *args, size_t n)
-{
-	return fmax(args[0], args[1]);
-}
-static double cstm_min(double *args, size_t n)
-{
-	return fmin(args[0], args[1]);
-}
-static double cstm_dist(double *args, size_t n)
-{
-	double x1 = args[0], y1 = args[1], x2 = args[3], y2 = args[4];
-	return sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2));
-}
-static float cstm_logf(float *args, size_t n)
-{
-	float base = args[0];
-	float x = args[1];
-
-	if(x <= 0 || base <= 0 || base == 1.0)
-		return 0.0f;
-
-	return logf(x) / logf(base);
-}
-static double cstm_logd(double *args, size_t n)
-{
-	double base = args[0];
-	double x = args[1];
-
-	if(x <= 0 || base <= 0 || base == 1.0)
-		return 0.0;
-
-	return log(x) / log(base);
-}
-
-static int init_predefined_funcs(snaky_context *context)
-{
-	dynmaps_init(&context->constants);
-	if(context->constants.alloc_failure)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for constants registry!\n");
-		return 0;
-	}
-
-	dynmaps_init(&context->eval_functions);
-	if(context->eval_functions.alloc_failure)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for evaluation functions registry!\n");
-		return 0;
-	}
-
-	dynmaps_init(&context->functions);
-	if(context->functions.alloc_failure)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for functions registry!\n");
-		return 0;
-	}
-
-	// define some constants
-	if(!snaky_define_constant(context, "E", M_E))
-		return 0;
-	if(!snaky_define_constant(context, "PI", M_PI))
-		return 0;
-	if(!snaky_define_constant(context, "INF", INFINITY))
-		return 0;
-	if(!snaky_define_constant(context, "NAN", NAN))
-		return 0;
-
-	if(!snaky_define_constant(context, "INT_MAX", INT_MAX))
-		return 0;
-	if(!snaky_define_constant(context, "UINT_MAX", UINT_MAX))
-		return 0;
-	if(!snaky_define_constant(context, "FLOAT_MAX", FLT_MAX))
-		return 0;
-	if(!snaky_define_constant(context, "DOUBLE_MAX", DBL_MAX))
-		return 0;
-	if(!snaky_define_constant(context, "INT_MIN", INT_MIN))
-		return 0;
-	if(!snaky_define_constant(context, "UINT_MIN", 0))
-		return 0;
-	if(!snaky_define_constant(context, "FLOAT_MIN", FLT_MIN))
-		return 0;
-	if(!snaky_define_constant(context, "DOUBLE_MIN", DBL_MIN))
-		return 0;
-
-	// define some functions
-	if(!snaky_define_eval_function(context, "factorial", cstm_factorial))
-		return 0;
-	if(!snaky_define_eval_function(context, "sin", sin))
-		return 0;
-	if(!snaky_define_eval_function(context, "cos", cos))
-		return 0;
-	if(!snaky_define_eval_function(context, "tan", tan))
-		return 0;
-	if(!snaky_define_eval_function(context, "sqrt", sqrt))
-		return 0;
-	if(!snaky_define_eval_function(context, "rads", cstm_rads))
-		return 0;
-	if(!snaky_define_eval_function(context, "round", round))
-		return 0;
-	if(!snaky_define_eval_function(context, "floor", floor))
-		return 0;
-	if(!snaky_define_eval_function(context, "ceil", ceil))
-		return 0;
-	if(!snaky_define_eval_function(context, "abs", cstm_abs))
-		return 0;
-
-	if(!snaky_define_function(context, "pow", SNAKY_DOUBLE, cstm_pow, 2))
-		return 0;
-	if(!snaky_define_function(context, "max", SNAKY_DOUBLE, cstm_max, 2))
-		return 0;
-	if(!snaky_define_function(context, "min", SNAKY_DOUBLE, cstm_min, 2))
-		return 0;
-	if(!snaky_define_function(context, "dist", SNAKY_DOUBLE, cstm_dist, 4))
-		return 0;
-	if(!snaky_define_function(context, "logf", SNAKY_FLOAT, cstm_logf, 2))
-		return 0;
-	if(!snaky_define_function(context, "logd", SNAKY_DOUBLE, cstm_logd, 2))
-		return 0;
-
-	return 1;
-}
 snaky_context *snaky_create()
 {
 	snaky_context *context = calloc(1, sizeof(snaky_context));
@@ -203,7 +56,20 @@ snaky_context *snaky_create()
 		return NULL;
 	}
 
-	if(!init_predefined_funcs(context))
+	// initialize Exprium instance
+	context->parser = exprium_create();
+	if(!context->parser)
+	{
+		vl_destroy(context->logger);
+		free(context);
+		return NULL;
+	}
+
+	// define boolean values:
+	if(!exprium_define_variable(context->parser, "TRUE", true) &&
+			!exprium_define_variable(context->parser, "FALSE", false) &&
+			!exprium_define_variable(context->parser, "ON", true) &&
+			!exprium_define_variable(context->parser, "OFF", false))
 	{
 		vl_destroy(context->logger);
 		free(context);
@@ -231,7 +97,20 @@ snaky_context *snaky_create_custom_config(vl_config *config)
 		return NULL;
 	}
 
-	if(!init_predefined_funcs(context))
+	// initialize Exprium instance
+	context->parser = exprium_create_custom_config(config);
+	if(!context->parser)
+	{
+		vl_destroy(context->logger);
+		free(context);
+		return NULL;
+	}
+
+	// define boolean values:
+	if(!exprium_define_variable(context->parser, "TRUE", true) &&
+		!exprium_define_variable(context->parser, "FALSE", false) &&
+		!exprium_define_variable(context->parser, "ON", true) &&
+		!exprium_define_variable(context->parser, "OFF", false))
 	{
 		vl_destroy(context->logger);
 		free(context);
@@ -247,12 +126,9 @@ void snaky_destroy(snaky_context *context)
 	if(!context)
 		return;
 
-	dynmaps_free_strkey(&context->constants);
-	dynmaps_free_strkey(&context->eval_functions);
-	dynmaps_free_strkey(&context->functions);
-
 	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context successfully destroyed!\n");
 
+	exprium_destroy(context->parser);
 	vl_destroy(context->logger);
 	free(context);
 }
@@ -645,37 +521,37 @@ static void resolve_data_type(const char *start, size_t *out_jump, snaky_attrib_
 	// now find which data type the user provided
 	if(strncmp(start, "char", 4) == 0)
 	{
-		out_info->data_type = SNAKY_CHAR;
+		out_info->data_type = EXPRIUM_CHAR;
 		if(out_jump)
 			*out_jump += 4;
 	}
 	else if(strncmp(start, "bool", 4) == 0)
 	{
-		out_info->data_type = SNAKY_BOOL;
+		out_info->data_type = EXPRIUM_BOOL;
 		if(out_jump)
 			*out_jump += 4;
 	}
 	else if(strncmp(start, "int", 3) == 0)
 	{
-		out_info->data_type = SNAKY_INT;
+		out_info->data_type = EXPRIUM_INT;
 		if(out_jump)
 			*out_jump += 3;
 	}
 	else if(strncmp(start, "uint", 4) == 0)
 	{
-		out_info->data_type = SNAKY_UINT;
+		out_info->data_type = EXPRIUM_UINT;
 		if(out_jump)
 			*out_jump += 4;
 	}
 	else if(strncmp(start, "float", 5) == 0)
 	{
-		out_info->data_type = SNAKY_FLOAT;
+		out_info->data_type = EXPRIUM_FLOAT;
 		if(out_jump)
 			*out_jump += 5;
 	}
 	else if(strncmp(start, "double", 6) == 0)
 	{
-		out_info->data_type = SNAKY_DOUBLE;
+		out_info->data_type = EXPRIUM_DOUBLE;
 		if(out_jump)
 			*out_jump += 6;
 	}
@@ -1327,7 +1203,7 @@ static int get_linear_index(snaky_context *context, const char *str_origin, cons
 	for(size_t i = 0; i < num_indices; ++i)
 	{
 		int idx = 0;
-		if(!snaky_parse_int(context, str_origin, index_values[i], &idx))
+		if(!exprium_eval(context->parser, index_values[i], EXPRIUM_INT, &idx))
 		{
 			snprintf(out_error_msg_buf, out_error_msg_buf_size, "failed to convert '%s' to an integer", index_values[i]);
 			return 0;
@@ -1480,7 +1356,7 @@ static int parse_array_subscript(snaky_context *context, const char *const str_o
 				int real_indices[num_indices];
 				for(size_t i = 0; i < num_indices; ++i)
 				{
-					if(!snaky_parse_int(context, str_origin, index_values[i], &real_indices[i]) || real_indices[i] < 0)
+					if(!exprium_eval(context->parser, index_values[i], EXPRIUM_INT, &real_indices[i]) || real_indices[i] < 0)
 					{
 						vl_log(context->logger, VL_ERROR, "Failed to parse index: '%s'!\n", index_values[i]);
 						return 0;
@@ -2591,647 +2467,75 @@ int snaky_destroy_attrib_list(snaky_attrib_list *list)
 	return 1;
 }
 
-int snaky_parse_char(const char *str, char *out_value)
+int snaky_export_attribs(snaky_context *context, const char *str)
 {
-	if(!str || strlen(str) != 1)
+	if(!context)
 		return 0;
 
-	// default to 0
-	if(out_value)
-		*out_value = '\0';
-
-	char c = *str;
-
-	if(out_value)
-		*out_value = c;
-
-	return 1;
-}
-int snaky_parse_bool(const char *str, bool *out_value)
-{
-	if(!str || strlen(str) == 0)
+	// create a map of all attribs in the string:
+	snaky_attrib_list list = {0};
+	dynas_init(&list);
+	if(list.alloc_failure)
+	{
+		vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 		return 0;
-
-	// default to 0
-	if(out_value)
-		*out_value = 0;
-
-	if(strncmp(str, "TRUE", 4) == 0 || strncmp(str, "ON", 2) == 0)
-	{
-		if(out_value)
-			*out_value = 1;
-		return 1;
-	}
-	else if(strncmp(str, "FALSE", 5) == 0 || strncmp(str, "OFF", 3) == 0)
-	{
-		if(out_value)
-			*out_value = 0;
-		return 1;
-	}
-	else if(strncmp(str, "1", 1) == 0)
-	{
-		if(out_value)
-			*out_value = 1;
-		return 1;
-	}
-	else if(strncmp(str, "0", 1) == 0)
-	{
-		if(out_value)
-			*out_value = 0;
-		return 1;
 	}
 
-	return 0;
-}
+	/*
+	   as long as the user has the attribute string setup correctly,
+	   this logic should always work, since it moves through all
+	   numerical attributes in order.
 
-// returns the current char the pointer is on
-static char peek_next_char(const char **str)
-{
-	snaky_skip_whitespace(str, NULL);
-	return **str;
-}
-// moves pointer one slot forward and returns the char in that new slot
-static char get_next_char(const char **str)
-{
-	snaky_skip_whitespace(str, NULL);
-	return *(*str)++;
-}
-static int parse_term(snaky_context*, const char*, const char**, double*);
-static int parse_bitwise(snaky_context *context, const char *origin, const char **str, double *out_result)
-{
-	// parse the first term
-	if(!parse_term(context, origin, str, out_result))
-		return 0;
+	   for example, in this snippet:
 
-	while(peek_next_char(str) == '|' || peek_next_char(str) == '&' || peek_next_char(str) == '^' ||
-			peek_next_char(str) == '<' || peek_next_char(str) == '>')
+	   '
+	   {<
+			x = 3;
+			y = x;
+			z = y * 2;
+	   >};
+	   '
+
+	   first, 'x' is defined as 3, then 'y' is defined as 'x', and 'z' is defined as 'y * 2'
+
+	   that means that Exprium will know what 'x' is, which means all subsequent attributes
+	   that reference 'x' will also be defined and properly evaluated
+	*/
+
+	if(snaky_generate_attrib_list(context, str, &list))
 	{
-		char op = get_next_char(str);
-
-		// see if the operator is actually a "<<" or ">>" shift
-		char bitshift[3] = {0};
-		if(op == '<')
-			strcpy(bitshift, "<<");
-		else if(op == '>')
-			strcpy(bitshift, ">>");
-		size_t bitshift_len = strlen(bitshift);
-		if(bitshift_len > 0)
-			get_next_char(str);
-
-		// parse the second term
-		double next_val = 0.0;
-		if(!parse_term(context, origin, str, &next_val))
-			return 0;
-
-		int fi = (int) *out_result;
-		int next_val_i = (int) next_val;
-		// determine which operators to use
-		if(bitshift_len > 0)
+		// once the map is generated: define all numerical values in Exprium
+		for(size_t i = 0; i < list.size; ++i)
 		{
-			if(strcmp(bitshift, "<<") == 0)
-				fi <<= next_val_i;
-			else if(strcmp(bitshift, ">>") == 0)
-				fi >>= next_val_i;
-		}
-		else
-		{
-			if(op == '|')
-				fi |= next_val_i;
-			else if(op == '&')
-				fi &= next_val_i;
-			else if(op == '^')
-				fi ^= next_val_i;
-		}
+			snaky_attrib_entry *entry = &list.data[i];
 
-		*out_result = fi;
-	}
-
-	return 1;
-}
-/*
-   the first function call for an expression:
-
-   order is lowest precedence to highest
-
-   expression,
-   bitwise,
-   term,
-   factor
-*/
-static int parse_expression(snaky_context *context, const char *origin, const char **str, double *out_result)
-{
-	// move one level up in precedence (then parse_bitwise(...) moves up another level, and so on)
-	if(!parse_bitwise(context, origin, str, out_result))
-		return 0;
-
-	// after parsing the first term, check for lowest precedence operators like + and -
-	while(peek_next_char(str) == '+' || peek_next_char(str) == '-')
-	{
-		char op = get_next_char(str);
-
-		// parse second term and calculate result
-		double next_val = 0.0;
-		if(!parse_bitwise(context, origin, str, &next_val))
-			return 0;
-
-		if(op == '+')
-			*out_result += next_val;
-		else
-			*out_result -= next_val;
-	}
-
-	return 1;
-}
-static int parse_factor(snaky_context *context, const char *origin, const char **str, double *out_result)
-{
-	// skip any strings and whitespace
-	if(is_string(*str))
-	{
-		*str += 1;
-		snaky_skip_whitespace(str, NULL);
-	}
-
-	// find expression wrapped around '()'
-	char c = peek_next_char(str);
-	if(c == EXPR_OPENING)
-	{
-		char next = get_next_char(str);
-
-		if(!parse_expression(context, origin, str, out_result))
-			return 0;
-
-		if(peek_next_char(str) == EXPR_CLOSING)
-		{
-			get_next_char(str);
-			return 1;
-		}
-		else
-			return 0.0f;
-	}
-
-	// see if it's just a normal number
-	if(isdigit(c) || c == '-' || c == '.')
-	{
-		char *end = NULL;
-		double v = strtod(*str, &end);
-		if(end == *str)
-			return 0;
-		*str = end;
-		*out_result = v;
-		return 1;
-	}
-
-	// see if user provided a function or attrib name
-	if(isalpha(c))
-	{
-		char attrib_name[SNAKY_BUF_SIZE];
-		size_t i = 0;
-
-		// keep track of where to start the recursive search
-		const char *start_of_str = *str;
-		// whether or not only letters are accepted
-		bool checking_only_alpha = true;
-		while(**str && i + 1 < sizeof(attrib_name))
-		{
-			// the first character cannot be a digit
-			if(i == 0 && isdigit(**str))
+			// EXPRIUM_DOUBLE is the last numerical data type
+			if(entry->data_type <= EXPRIUM_DOUBLE)
 			{
-				vl_log(context->logger, VL_ERROR, "The first character in a function or attribute cannot be a digit!\n");
-				return 0;
-			}
-
-			// TODO review this logic and make sure it's doing what's intended:
-
-			// stop searching for just letters when an array index starts
-			if(**str == ARR_OPENING)
-				checking_only_alpha = false;
-
-			// re-enable alpha-only rule
-			if(**str == ARR_CLOSING)
-				checking_only_alpha = true;
-
-			// allow underscores through:
-			if(checking_only_alpha && (!isalpha(**str) && **str != '_'))
-				break;
-
-			attrib_name[i++] = *(*str)++;
-		}
-
-		attrib_name[i] = '\0';
-
-		// see what the value is:
-
-		// try to parse as a target attribute:
-		snaky_attrib_info info = {0};
-		char attrib[SNAKY_BUF_SIZE];
-		if(snaky_read_target_attrib_buf(context, origin, origin, attrib_name, attrib, sizeof(attrib), &info))
-		{
-			// if the attrib is an invalid type, no value can be parsed
-			if(info.data_type == SNAKY_ARRAY)
-			{
-				vl_log(context->logger, VL_ERROR, "The parsed attribute '%s' is an array, cannot parse a value!\n", attrib_name);
-				return 0;
-			}
-			else if(info.data_type == SNAKY_STRING)
-			{
-				vl_log(context->logger, VL_ERROR, "The parsed attribute '%s' is a string, cannot parse a value!\n", attrib_name);
-				return 0;
-			}
-			else if(info.data_type == SNAKY_OBJECT)
-			{
-				vl_log(context->logger, VL_ERROR, "The parsed attribute '%s' is an object (nested attribute string), cannot parse a value!\n", attrib_name);
-				return 0;
-			}
-
-			double v = 0.0f;
-			int success = snaky_parse_value(context, origin, attrib, SNAKY_DOUBLE, &v);
-			if(success)
-			{
-				*out_result = v;
-				return 1;
-			}
-		}
-
-		// parse all matching constants:
-		for(size_t i = 0; i < context->constants.size; ++i)
-		{
-			if(strcmp(attrib_name, context->constants.keys[i]) == 0)
-			{
-				*out_result = context->constants.values[i];
-				return 1;
-			}
-		}
-
-		// parse all matching eval functions:
-		for(size_t i = 0; i < context->eval_functions.size; ++i)
-		{
-			if(strcmp(attrib_name, context->eval_functions.keys[i]) == 0)
-			{
-				if(peek_next_char(str) == EXPR_OPENING)
+				// get value of the attrib:
+				double value = 0.0;
+				if(!exprium_eval(context->parser, entry->value.data, EXPRIUM_DOUBLE, &value))
 				{
-					char next = get_next_char(str);
+					snaky_destroy_attrib_list(&list);
+					return 0;
+				}
 
-					if(!parse_expression(context, origin, str, out_result))
-						return 0;
-
-					if(peek_next_char(str) == EXPR_CLOSING)
-					{
-						get_next_char(str);
-						*out_result = context->eval_functions.values[i](*out_result);
-						return 1;
-					}
-					else
-					{
-						vl_log(context->logger, VL_ERROR, "Expected ')' after evaluation function: '%s'!\n", context->eval_functions.keys[i]);
-						return 0.0f;
-					}
+				// define the variable in Exprium:
+				if(!exprium_define_variable(context->parser, entry->name.data, value))
+				{
+					snaky_destroy_attrib_list(&list);
+					return 0;
 				}
 			}
 		}
 
-		// parse all matching functions:
-		for(size_t i = 0; i < context->functions.size; ++i)
-		{
-			if(strcmp(attrib_name, context->functions.keys[i]) == 0)
-			{
-				if(peek_next_char(str) == EXPR_OPENING)
-				{
-					const char *start_paren = *str;
-
-					char next = get_next_char(str);
-
-					// get the string being parsed here:
-					char fn_args[SNAKY_MAX_ARGS][SNAKY_BUF_SIZE] = {0};
-					size_t num_args = 0;
-
-					char fn_arg[SNAKY_BUF_SIZE] = {0};
-					size_t j = 0;
-
-					// see where the matching ')' is
-					const char *end_paren = find_end_of_group(start_paren, EXPR_OPENING, EXPR_CLOSING);
-					if(!end_paren)
-					{
-						vl_log(context->logger, VL_ERROR, "Expected matching ')' in string: '%s'!\n", start_paren);
-						return 0;
-					}
-
-					// move str to the next ')', while adding to fn_arg buffer
-					while(**str && *str != end_paren)
-					{
-						// get next char but do not move pointer yet
-						char next = peek_next_char(str);
-
-						// when an argument is going to end, finish building the current arg string and add it to the total array:
-						if(next == ATTRIB_DELIM || next == EXPR_CLOSING)
-						{
-							if(num_args >= SNAKY_MAX_ARGS)
-							{
-								vl_log(context->logger, VL_WARNING, "Max number of arguments reached for function call: '%s', number of arguments: %zu!\n", context->functions.keys[i], num_args);
-								break;
-							}
-
-							// when the next char is a ',' then a new argument should be added:
-							fn_arg[j] = '\0';
-							strcpy(fn_args[num_args], fn_arg);
-
-							// reset char counter for fn_arg buffer
-							j = 0;
-
-							// add to number of arguments
-							num_args++;
-
-							// if the char is a ',' go to next char and continue loop
-							if(next == ATTRIB_DELIM)
-							{
-								(*str)++;
-								continue;
-							}
-							// but if the next char is a ')' break loop
-							if(next == EXPR_CLOSING)
-								break;
-						}
-
-						// otherwise, add contents to current fn arg buffer (move pointer forward to next char)
-						fn_arg[j++] = *(*str)++;
-					}
-
-					if(peek_next_char(str) == EXPR_CLOSING)
-					{
-						get_next_char(str);
-
-						// parse func data
-						snaky_func func_data = context->functions.values[i];
-
-						// make sure args match:
-						if(num_args != func_data.num_args)
-						{
-							vl_log(context->logger, VL_ERROR, "The function '%s' expects %zu arguments but received %zu!\n", context->functions.keys[i], func_data.num_args, num_args);
-							return 0;
-						}
-
-						// convert fn_args to a const char* array
-						const char *fn_args_ptr[num_args];
-
-						// copy pointers over to new array
-						for(size_t i = 0; i < num_args; ++i)
-							fn_args_ptr[i] = fn_args[i];
-
-						// now create a duplicate array holding doubles instead of strings
-						double doubles[num_args];
-						for(size_t i = 0; i < num_args; ++i)
-						{
-							if(!parse_expression(context, origin, &fn_args_ptr[i], &doubles[i]))
-							{
-								vl_log(context->logger, VL_ERROR, "Failed to parse value in string: '%s'!\n", fn_args_ptr[i]);
-								return 0;
-							}
-						}
-
-						switch(func_data.return_type)
-						{
-							case SNAKY_CHAR:
-							{
-								char (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
-								return fn_ptr(doubles, num_args);
-							}
-							case SNAKY_BOOL:
-							{
-								bool (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
-								return fn_ptr(doubles, num_args);
-							}
-							case SNAKY_INT:
-							{
-								int (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
-								return fn_ptr(doubles, num_args);
-							}
-							case SNAKY_UINT:
-							{
-								unsigned int (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
-								return fn_ptr(doubles, num_args);
-							}
-							case SNAKY_FLOAT:
-							{
-								float (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
-								return fn_ptr(doubles, num_args);
-							}
-							case SNAKY_DOUBLE:
-							{
-								double (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
-								return fn_ptr(doubles, num_args);
-							}
-							default:
-								vl_log(context->logger, VL_ERROR, "Invalid return type of function: %d!\n", func_data.return_type);
-								return 0;
-						}
-					}
-					else
-					{
-						vl_log(context->logger, VL_ERROR, "Expected ')' after function: '%s'!\n", context->functions.keys[i]);
-						return 0.0f;
-					}
-				}
-			}
-		}
-	}
-
-	return 0;
-}
-static int parse_term(snaky_context *context, const char *origin, const char **str, double *out_result)
-{
-	if(!parse_factor(context, origin, str, out_result))
-		return 0;
-
-	while(peek_next_char(str) == '*' || peek_next_char(str) == '/' || peek_next_char(str) == '%')
-	{
-		char op = get_next_char(str);
-
-		// parse the second factor
-		double next_val = 0.0;
-		if(!parse_factor(context, origin, str, &next_val))
-			return 0;
-
-		if(op == '*')
-			*out_result *= next_val;
-		else if(op == '/')
-		{
-			if(next_val == 0)
-			{
-				vl_log(context->logger, VL_WARNING, "Dividing by 0 is undefined. Returning 0.0f.\n");
-				return 0.0f;
-			}
-			*out_result /= next_val;
-		}
-		else if(op == '%')
-		{
-			int fi = (int) *out_result;
-			fi %= (int) next_val;
-			*out_result = fi;
-		}
-	}
-
-	return 1;
-}
-int snaky_parse_int(snaky_context *context, const char *origin, const char *str, int *out_value)
-{
-	if(!context || !context->logger || !str || strlen(str) == 0)
-		return 0;
-
-	// default to 0
-	if(out_value)
-		*out_value = 0;
-
-	double v = 0.0f;
-	if(parse_expression(context, origin, &str, &v))
-	{
-		if(out_value)
-			*out_value = v;
-		return 1;
-	}
-
-	char *endptr = NULL;
-	int i = strtol(str, &endptr, 10);
-	if(endptr != str)
-	{
-		if(out_value)
-			*out_value = i;
+		snaky_destroy_attrib_list(&list);
 		return 1;
 	}
 
 	return 0;
 }
-int snaky_parse_uint(snaky_context *context, const char *origin, const char *str, unsigned int *out_value)
-{
-	if(!context || !context->logger || !str || strlen(str) == 0)
-		return 0;
-
-	// default to 0
-	if(out_value)
-		*out_value = 0;
-
-	double v = 0.0f;
-	if(parse_expression(context, origin, &str, &v))
-	{
-		// assigning 'ff' to the unsigned int should auto-wrap the value if necessary
-		if(out_value)
-			*out_value = v;
-		return 1;
-	}
-
-	char *endptr = NULL;
-	unsigned int ui = strtoul(str, &endptr, 10);
-	if(endptr != str)
-	{
-		// unsigned ints auto-wrap so no need to check value
-		if(out_value)
-			*out_value = ui;
-		return 1;
-	}
-
-	return 0;
-}
-int snaky_parse_float(snaky_context *context, const char *origin, const char *str, float *out_value)
-{
-	if(!context || !context->logger || !str || strlen(str) == 0)
-		return 0;
-
-	// default to 0
-	if(out_value)
-		*out_value = 0.0f;
-
-	double v = 0.0f;
-	if(parse_expression(context, origin, &str, &v))
-	{
-		if(out_value)
-			*out_value = v;
-		return 1;
-	}
-
-	char *endptr = NULL;
-	v = strtod(str, &endptr);
-	if(endptr != str)
-	{
-		if(out_value)
-			*out_value = v;
-		return 1;
-	}
-
-	return 0;
-}
-int snaky_parse_double(snaky_context *context, const char *origin, const char *str, double *out_value)
-{
-	if(!context || !context->logger || !str || strlen(str) == 0)
-		return 0;
-
-	// default to 0
-	if(out_value)
-		*out_value = 0;
-
-	double v = 0.0f;
-	if(parse_expression(context, origin, &str, &v))
-	{
-		if(out_value)
-			*out_value = v;
-		return 1;
-	}
-
-	char *endptr = NULL;
-	double d = strtod(str, &endptr);
-	if(endptr != str)
-	{
-		if(out_value)
-			*out_value = d;
-		return 1;
-	}
-
-	return 0;
-}
-int snaky_parse_value(snaky_context *context, const char *origin, const char *str, snaky_data_type target_type, void *out_value)
-{
-	if(!context || !context->logger)
-		return 0;
-
-	int success = 0;
-
-	switch(target_type)
-	{
-		case SNAKY_CHAR:
-			char c = '\0';
-			if((success = snaky_parse_char(str, &c)) && out_value)
-				*((char*) out_value) = c;
-			break;
-		case SNAKY_BOOL:
-			bool b = 0;
-			if((success = snaky_parse_bool(str, &b)) && out_value)
-				*((bool*) out_value) = b;
-			break;
-		case SNAKY_INT:
-			int i = 0;
-			if((success = snaky_parse_int(context, origin, str, &i)) && out_value)
-				*((int*) out_value) = i;
-			break;
-		case SNAKY_UINT:
-			unsigned int ui = 0;
-			if((success = snaky_parse_uint(context, origin, str, &ui)) && out_value)
-				*((unsigned int*) out_value) = ui;
-			break;
-		case SNAKY_FLOAT:
-			float f = 0.0f;
-			if((success = snaky_parse_float(context, origin, str, &f)) && out_value)
-				*((float*) out_value) = f;
-			break;
-		case SNAKY_DOUBLE:
-			double d = 0.0;
-			if((success = snaky_parse_double(context, origin, str, &d)) && out_value)
-				*((double*) out_value) = d;
-			break;
-		default:
-			vl_log(context->logger, VL_ERROR, "Invalid data type in snaky_parse_value(...): %d\n", target_type);
-			return 0;
-	}
-
-	return success;
-}
-int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info)
+int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, size_t num_elems, size_t elem_size, void *out_value, snaky_attrib_info *out_info)
 {
 	if(!context || !context->logger)
 		return 0;
@@ -3280,7 +2584,7 @@ int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, 
 			int success = 0;
 
 			/*
-			   special case for SNAKY_STRING because snaky_parse_value(...) does
+			   special case for SNAKY_STRING because exprium_eval(...) does
 			   not work for the SNAKY_STRING data type
 			*/
 			if(data_type == SNAKY_STRING)
@@ -3290,7 +2594,7 @@ int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, 
 				success = 1;
 			}
 			else
-				success = snaky_parse_value(context, origin, buf, data_type, value);
+				success = exprium_eval(context->parser, buf, data_type, value);
 
 			if(!success)
 			{
@@ -3302,29 +2606,29 @@ int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, 
 
 	return 1;
 }
-int snaky_parse_data_type(snaky_context *context, snaky_data_type data_type, char *buffer, size_t buffer_size)
+int snaky_parse_data_type(snaky_context *context, unsigned int data_type, char *buffer, size_t buffer_size)
 {
 	if(!buffer || buffer_size == 0)
 		return 0;
 
 	switch(data_type)
 	{
-		case SNAKY_CHAR:
+		case EXPRIUM_CHAR:
 			snprintf(buffer, buffer_size, "char");
 			break;
-		case SNAKY_BOOL:
+		case EXPRIUM_BOOL:
 			snprintf(buffer, buffer_size, "bool");
 			break;
-		case SNAKY_INT:
+		case EXPRIUM_INT:
 			snprintf(buffer, buffer_size, "int");
 			break;
-		case SNAKY_UINT:
+		case EXPRIUM_UINT:
 			snprintf(buffer, buffer_size, "uint");
 			break;
-		case SNAKY_FLOAT:
+		case EXPRIUM_FLOAT:
 			snprintf(buffer, buffer_size, "float");
 			break;
-		case SNAKY_DOUBLE:
+		case EXPRIUM_DOUBLE:
 			snprintf(buffer, buffer_size, "double");
 			break;
 		case SNAKY_ARRAY:
@@ -3368,7 +2672,7 @@ int snaky_read_object(snaky_context *context, const char *origin, const char *st
 		if(field->count == 0)
 			field->count = 1;
 
-		if(!snaky_parse_target_attrib_value(context, origin, start, field->name, field->data_type, target_struct + field->offset, field->count, field->size, out_info))
+		if(!snaky_parse_target_attrib_value(context, origin, start, field->name, field->data_type, field->count, field->size, target_struct + field->offset, out_info))
 			return 0;
 	}
 
@@ -3988,66 +3292,6 @@ int snaky_get_next_line(char **cursor, char *buffer, size_t buffer_size)
 
 	if(**cursor == '\n')
 		(*cursor)++;
-
-	return 1;
-}
-
-int snaky_define_constant(snaky_context *context, const char *str, double value)
-{
-	if(!context || !context->logger)
-		return 0;
-
-	dynmaps_set_strkey(&context->constants, str, value);
-	if(context->constants.alloc_failure)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to define constant: '%s'. An allocation error occurred!\n", str);
-		return 0;
-	}
-
-	return 1;
-}
-int snaky_define_eval_function(snaky_context *context, const char *str, snaky_eval_func func)
-{
-	if(!context || !context->logger)
-		return 0;
-
-	if(!func)
-	{
-		vl_log(context->logger, VL_ERROR, "Cannot define a NULL function!\n");
-		return 0;
-	}
-
-	dynmaps_set_strkey(&context->eval_functions, str, func);
-	if(context->eval_functions.alloc_failure)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to define function: '%s'. An allocation error occurred!\n", str);
-		return 0;
-	}
-
-	return 1;
-}
-int snaky_define_function(snaky_context *context, const char *str, snaky_data_type return_type, void *func, size_t num_args)
-{
-	if(!context || !context->logger)
-		return 0;
-
-	if(!func)
-	{
-		vl_log(context->logger, VL_ERROR, "Cannot define a NULL function!\n");
-		return 0;
-	}
-
-	snaky_func func_data = {0};
-	func_data.fn_ptr = func;
-	func_data.num_args = num_args;
-	func_data.return_type = return_type;
-
-	dynmaps_set_strkey(&context->functions, str, func_data);
-	if(context->functions.alloc_failure)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to define function: '%s'. An allocation error occurred!\n", str);
-		return 0;
-	}
 
 	return 1;
 }

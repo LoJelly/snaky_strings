@@ -19,6 +19,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "vibrant_logs.h"
+#include "exprium.h"
 
 /**
   Define SNAKY_CUSTOM_BUF_SIZE to change the default
@@ -110,6 +111,33 @@ typedef struct snaky_string
 } snaky_string;
 
 /**
+  The different data types in snaky_strings.
+
+  @note snaky_strings does not use pointers or strings
+  as data types. This means that custom expression
+  functions should always return a numerical, character,
+  or boolean result.
+*/
+typedef enum snaky_data_type
+{
+	/**
+	  Represents the array type.
+	*/
+	SNAKY_ARRAY = EXPRIUM_DOUBLE + 1, // pick up after EXPRIUM_DOUBLE
+	/**
+	  Represents the string type.
+
+	  @important When parsing attributes,
+	  this becomes the default data type.
+	*/
+	SNAKY_STRING,
+	/**
+	  Represents the attribute string type.
+	*/
+	SNAKY_OBJECT
+} snaky_data_type;
+
+/**
   Represents a map with attribute names as the keys
   and attribute values as the values.
 */
@@ -138,57 +166,6 @@ typedef struct snaky_attrib_map
 } snaky_attrib_map;
 
 /**
-  The different data types in snaky_strings.
-
-  @note snaky_strings does not use pointers or strings
-  as data types. This means that custom expression
-  functions should always return a numerical, character,
-  or boolean result.
-*/
-typedef enum snaky_data_type
-{
-	/**
-	  Represents the character type.
-	*/
-	SNAKY_CHAR,
-	/**
-	  Represents the boolean type.
-	*/
-	SNAKY_BOOL,
-	/**
-	  Represents the signed integer type.
-	*/
-	SNAKY_INT,
-	/**
-	  Represents the unsigned integer type.
-	*/
-	SNAKY_UINT,
-	/**
-	  Represents the float type.
-	*/
-	SNAKY_FLOAT,
-	/**
-	  Represents the double type.
-	*/
-	SNAKY_DOUBLE,
-	/**
-	  Represents the array type.
-	*/
-	SNAKY_ARRAY,
-	/**
-	  Represents the string type.
-
-	  @important When parsing attributes,
-	  this becomes the default data type.
-	*/
-	SNAKY_STRING,
-	/**
-	  Represents the attribute string type.
-	*/
-	SNAKY_OBJECT
-} snaky_data_type;
-
-/**
   Represents a single attribute entry
   within an attribute entry list.
 
@@ -211,7 +188,7 @@ typedef struct snaky_attrib_entry
 	/**
 	  The data type of the attribute.
 	*/
-	snaky_data_type data_type;
+	unsigned int data_type;
 } snaky_attrib_entry;
 
 /**
@@ -305,7 +282,7 @@ typedef struct snaky_attrib_info
 	/**
 	  The attribute's data type.
 	*/
-	snaky_data_type data_type;
+	unsigned int data_type;
 } snaky_attrib_info;
 
 /**
@@ -327,9 +304,9 @@ typedef struct snaky_obj_field
 	  if the object's field is an array. The
 	  data type should always reflect the underlying
 	  type; so if it's an integer array, it should
-	  be SNAKY_INT.
+	  be EXPRIUM_INT.
 	*/
-	snaky_data_type data_type;
+	unsigned int data_type;
 	/**
 	  The offset in the struct where the
 	  matching value is found.
@@ -438,138 +415,6 @@ typedef enum snaky_fwrite_mode
 } snaky_fwrite_mode;
 
 /**
-  A map of registered constants.
-*/
-typedef struct snaky_constants_map
-{
-	/**
-	  The keys are the names of the constants.
-
-	  For example, a constant name could be "PI."
-	*/
-	char **keys;
-	/**
-	  The values are the constants evaluations.
-
-	  For example, the PI constant's value can
-	  be defined as 3.14.
-	*/
-	double *values;
-	/**
-	  The number of constants currently in the map.
-	*/
-	size_t size;
-	/**
-	  The number of bytes currently allocated
-	  in the map.
-	*/
-	size_t capacity;
-	/**
-	  Whether or not any allocation errors have
-	  occurred for this map.
-	*/
-	bool alloc_failure;
-} snaky_constants_map;
-
-/**
-  Single-argument functions that are evaluated in attribute
-  strings.
-
-  They should take in a single double value, and return a
-  single double value.
-*/
-typedef double (*snaky_eval_func) (double);
-
-/**
-  A map of simple evaluation functions.
-
-  @see snaky_eval_func
-*/
-typedef struct snaky_eval_funcs_map
-{
-	/**
-	  The keys are the names of the functions.
-	*/
-	char **keys;
-	/**
-	  The values are the function pointers.
-	*/
-	snaky_eval_func *values;
-	/**
-	  The current number of functions in the map.
-	*/
-	size_t size;
-	/**
-	  The current number of bytes allocated in
-	  this map.
-	*/
-	size_t capacity;
-	/**
-	  Whether or not any allocation errors have
-	  occurred for this map.
-	*/
-	bool alloc_failure;
-} snaky_eval_funcs_map;
-
-/**
-  A snaky_function is like an evaluation function
-  but can have multiple arguments and a custom
-  return type.
-
-  @see snaky_funcs_map
-*/
-typedef struct snaky_func
-{
-	/**
-	  The function pointer.
-	*/
-	void *fn_ptr;
-	/**
-	  The number of arguments expected in the function.
-	*/
-	size_t num_args;
-	/**
-	  The function's return type.
-	*/
-	snaky_data_type return_type;
-} snaky_func;
-/**
-  A map of generic functions.
-
-  These functions are more flexible than
-  the simple evaluation functions, as they
-  can have multiple arguments and they
-  also have a customizable return type.
-
-  @see snaky_func
-*/
-typedef struct snaky_funcs_map
-{
-	/**
-	  The keys are the names of the functions.
-	*/
-	char **keys;
-	/**
-	  The values are the actual functions.
-	*/
-	snaky_func *values;
-	/**
-	  The current number of functions in the map.
-	*/
-	size_t size;
-	/**
-	  The current number of bytes allocated in
-	  the map.
-	*/
-	size_t capacity;
-	/**
-	  Whether or not any allocation errors have
-	  occurred for this map.
-	*/
-	bool alloc_failure;
-} snaky_funcs_map;
-
-/**
   The snaky_context struct holds data and state information
   necessary for an instance of snaky_strings to function properly.
 
@@ -578,21 +423,13 @@ typedef struct snaky_funcs_map
 typedef struct snaky_context
 {
 	/**
-	  A map of registered constants.
-	*/
-	snaky_constants_map constants;
-	/**
-	  A map of evaluation functions.
-	*/
-	snaky_eval_funcs_map eval_functions;
-	/**
-	  A map of generic functions.
-	*/
-	snaky_funcs_map functions;
-	/**
 	  A VibrantLogs context pointer.
 	*/
 	vl_context *logger;
+	/**
+	  An Exprium context pointer.
+	*/
+	exprium_context *parser;
 	/**
 	  The key used in the snaky_strings
 	  encryption algorithm.
@@ -817,8 +654,8 @@ SNAKY_API int snaky_read_target_attrib_str(snaky_context *context, const char *o
   @important When data types are parsed within a string, it can go 2 routes. The first route
   is the explicit route: this means the user directly placed a ':DATA_TYPE' part into
   the name of the attribute. The second route is the implicit route. The function will try
-  to determine the type of the value. Because of this, it will never assume the SNAKY_DOUBLE
-  or SNAKY_CHAR types. It can only ever assume SNAKY_BOOL, SNAKY_INT, or SNAKY_FLOAT.
+  to determine the type of the value. Because of this, it will never assume the EXPRIUM_DOUBLE
+  or EXPRIUM_CHAR types. It can only ever assume EXPRIUM_BOOL, EXPRIUM_INT, or EXPRIUM_FLOAT.
 
   @see snaky_read_target_attrib_buf()
 */
@@ -1038,97 +875,24 @@ SNAKY_API int snaky_generate_attrib_list(snaky_context *context, const char *str
 SNAKY_API int snaky_destroy_attrib_list(snaky_attrib_list *list);
 
 /**
-  Reads a character attribute value and obtains the actual
-  char equivalent of it.
+  Reads all numerical attributes within an attribute string
+  and defines them in Exprium so they can be properly
+  evaluated later.
 
-  @param str The string holding the character attribute value. This is
-  not an attribute string.
-  @param out_value A pointer to a char where the parsed value should
-  be placed.
-
-  @return 1 on success, 0 on failure.
-*/
-SNAKY_API int snaky_parse_char(const char *str, char *out_value);
-/**
-  Reads a boolean attribute value and obtains
-  the actual bool equivalent of it.
-
-  @note The "OPPOSITE" attribute value is not accepted
-  here.
-
-  @note Valid boolean attribute include: 'TRUE,' 'ON,' 'FALSE,' and 'OFF.'
-
-  @param str The string holding the boolean attribute value. This is not
-  an attribute string.
-  @param out_value A pointer to a bool where the parsed value should
-  be placed.
+  @important All numerical values must have a valid ': DATA_TYPE'
+  identifier.
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_parse_bool(const char *str, bool *out_value);
-/**
-  Reads an integer attribute value and obtains the
-  actual int equivalent of it.
-
-  @param origin The start of the whole attribute string.
-  @param str The string holding the integer attribute value. This is not
-  an attribute string.
-  @param out_value A pointer to an int where the parsed value should
-  be placed.
-
-  @return 1 on success, 0 on failure.
-*/
-SNAKY_API int snaky_parse_int(snaky_context *context, const char *origin, const char *str, int *out_value);
-/**
-  Reads an unsigned integer attribute value and obtains
-  the actual int equivalent of it.
-
-  @see snaky_parse_int()
-*/
-SNAKY_API int snaky_parse_uint(snaky_context *context, const char *origin, const char *str, unsigned int *out_value);
-/**
-  Reads a float attribute value and obtains the
-  actual float equivalent of it.
-
-  @param origin The start of the whole attribute string.
-  @param str The string holding the float attribute value. This is not
-  an attribute string.
-  @param out_value A pointer to a float where the parsed value should
-  be placed.
-
-  @return 1 on success, 0 on failure.
-*/
-SNAKY_API int snaky_parse_float(snaky_context *context, const char *origin, const char *str, float *out_value);
-/**
-  Reads a double attribute value and obtains the
-  actual double equivalent of it.
-
-  @param origin The start of the whole attribute string.
-  @param str The string holding the double attribute value. This is not
-  an attribute string.
-  @param out_value A pointer to a double where the parsed value should
-  be placed.
-
-  @return 1 on success, 0 on failure.
-*/
-SNAKY_API int snaky_parse_double(snaky_context *context, const char *origin, const char *str, double *out_value);
-/**
-  Parses a value into a specified type.
-
-  @param origin The start of the whole attribute string.
-  @param str The string containing the value to parse.
-  @param target_type The data type to parse the value into.
-  @param out_value Where the parsed value should be placed.
-
-  @important The SNAKY_ARRAY, SNAKY_STRING, and SNAKY_OBJECT
-  data types do not work in this function.
-
-  @return 1 on success, 0 on failure.
-*/
-SNAKY_API int snaky_parse_value(snaky_context *context, const char *origin, const char *str, snaky_data_type target_type, void *out_value);
+SNAKY_API int snaky_export_attribs(snaky_context *context, const char *str);
 /**
   Reads an attribute value and inserts the read value
   into a block of memory.
+
+  @important You must call snaky_export_attribs(...)
+  before any parsing because the numerical values
+  in the attribute string must be defined for Exprium
+  to correctly evaluate any expressions.
 
   @param origin The origin of the whole attribute string.
   @param start Where the parsing should begin in the attribute
@@ -1138,8 +902,6 @@ SNAKY_API int snaky_parse_value(snaky_context *context, const char *origin, cons
   @param attrib_name The name of the attribute to parse
   the value of.
   @param data_type The type of the element(s) being parsed.
-  @param out_value The block of memory where the parsed
-  values should be placed.
   @param num_elems The number of total elements
   that should be parsed. For arrays, it should be equal
   to the total number of elements in the array excluding any
@@ -1148,17 +910,19 @@ SNAKY_API int snaky_parse_value(snaky_context *context, const char *origin, cons
   '[[2, 4, 6], [11, 13, 15]],' the 'num_elems' value should
   be 6, since there are 6 integers in the entire array.
   @param elem_size The size of each element being parsed.
+  @param out_value The block of memory where the parsed
+  values should be placed.
   @param out_info A pointer to a snaky_attrib_info struct.
 
   @return 1 on success, 0 on failure.
 
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_parse_target_attrib_value(snaky_context * context, const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info);
+SNAKY_API int snaky_parse_target_attrib_value(snaky_context * context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, size_t num_elems, size_t elem_size, void *out_value, snaky_attrib_info *out_info);
 /**
   Parses a data type into a string.
 
-  For example, if SNAKY_CHAR is used,
+  For example, if EXPRIUM_CHAR is used,
   the buffer given will be equal to
   "char." This also means the maximum
   required buffer size is only 7, since
@@ -1167,7 +931,7 @@ SNAKY_API int snaky_parse_target_attrib_value(snaky_context * context, const cha
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_parse_data_type(snaky_context *context, snaky_data_type data_type, char *buffer, size_t buffer_size);
+SNAKY_API int snaky_parse_data_type(snaky_context *context, unsigned int data_type, char *buffer, size_t buffer_size);
 
 /**
   Uses snaky_obj_field objects alongside an attribute string
@@ -1192,14 +956,14 @@ SNAKY_API int snaky_parse_data_type(snaky_context *context, snaky_data_type data
   snaky_obj_field fields[] = {
 	{
 		.name = "vec2.x",
-		.data_type = SNAKY_INT,
+		.data_type = EXPRIUM_INT,
 		.offset = offsetof(Vector2, x),
 		.size = sizeof(int)
 		.count = 1
 	},
 	{
 		.name = "vec2.y",
-		.data_type = SNAKY_INT,
+		.data_type = EXPRIUM_INT,
 		.offset = offsetof(Vector2, y),
 		.size = sizeof(int),
 		.count = 1
@@ -1213,13 +977,13 @@ SNAKY_API int snaky_parse_data_type(snaky_context *context, snaky_data_type data
   snaky_obj_field fields[] = {
 	{
 		"vec2.x",
-		SNAKY_INT,
+		EXPRIUM_INT,
 		offsetof(Vector2, x),
 		sizeof(int)
 	},
 	{
 		"vec2.y",
-		SNAKY_INT,
+		EXPRIUM_INT,
 		offsetof(Vector2, y),
 		sizeof(int)
 	},
@@ -1350,64 +1114,5 @@ SNAKY_API int snaky_write_file_buf(snaky_context *context, const char *file_path
   @see snaky_read_file()
 */
 SNAKY_API int snaky_get_next_line(char **cursor, char *buffer, size_t buffer_size);
-
-/**
-  Registers a constant that can be used in attribute strings later.
-
-  Constants are single string values, such as 'PI' and should
-  be equal to a single value.
-
-  @note It is recommended to make all constants uppercase
-  to keep them clearly separated from other values or functions.
-
-  @param str The constant to define.
-  @param value The value of the constant.
-
-  @return 1 on success, 0 on failure.
-*/
-SNAKY_API int snaky_define_constant(snaky_context *context, const char *str, double value);
-/**
-  Registers an evaluation function that can be used in mathematical
-  expressions in attribute strings later.
-
-  Evaluation functions are single string values, such as 'sin' or 'round' and should
-  take in a single value, and return a single result.
-
-  When using functions in attribute strings, you must use the
-  function name, then an opening '(' followed by the value, and then a closing
-  ').'
-
-  @param str The name of the function that will be used in the attribute string.
-  @param func A pointer to the function to use.
-
-  @return 1 on success, 0 on failure.
-
-  @see snaky_eval_func
-*/
-SNAKY_API int snaky_define_eval_function(snaky_context *context, const char *str, snaky_eval_func func);
-/**
-  Registers a normal function that can be used in attribute strings later.
-
-  A normal function can be customized more than an evaluation
-  function. The return type, as well as a generic pointer to a list
-  or structure of arguments is required.
-
-  @note The internal function should take in a const char*, which will be equal
-  to the string value of the attribute parsed inside of the function call.
-
-  @important A mismatch in return type or argument type may result
-  in undefined behavior.
-
-  @param str The name of the function that will be used in the attribute string.
-  @param return_type The data type that is returned by the function.
-  @param func A pointer to the function to use. The function should return the same
-  type as 'return_type,' and it should have 2 parameters: a float* representing
-  the generic array of arguments represented as float values, and a size_t representing the
-  number of arguments in the array.
-  @param num_args The expected number of arguments the function will take in.
-
-  @see snaky_define_eval_function()
-*/
-SNAKY_API int snaky_define_function(snaky_context *context, const char *str, snaky_data_type return_type, void *func, size_t num_args);
 
 #endif // SNAKY_STRINGS_H

@@ -98,7 +98,7 @@ $(function(){initNavTree('d6/d54/structsnaky__obj__field.html','../../','d8/d74/
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:aa6d6f08d4d1c9394e78a52c941e4eb46" id="r_aa6d6f08d4d1c9394e78a52c941e4eb46"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa6d6f08d4d1c9394e78a52c941e4eb46">name</a></td></tr>
-<tr class="memitem:a253f380c7e59722cb214d97fbe28065e" id="r_a253f380c7e59722cb214d97fbe28065e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a253f380c7e59722cb214d97fbe28065e">data_type</a></td></tr>
+<tr class="memitem:a015745216b721f61e35554e462978e64" id="r_a015745216b721f61e35554e462978e64"><td class="memItemLeft" align="right" valign="top">unsigned int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a015745216b721f61e35554e462978e64">data_type</a></td></tr>
 <tr class="memitem:a16956eeec65a67af09010083032532ee" id="r_a16956eeec65a67af09010083032532ee"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a16956eeec65a67af09010083032532ee">offset</a></td></tr>
 <tr class="memitem:a1ff1b5bd97a192cdfcf4e712a940f2b6" id="r_a1ff1b5bd97a192cdfcf4e712a940f2b6"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1ff1b5bd97a192cdfcf4e712a940f2b6">size</a></td></tr>
 <tr class="memitem:a6daeed1cfbaa70257d71cb7d1d286374" id="r_a6daeed1cfbaa70257d71cb7d1d286374"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6daeed1cfbaa70257d71cb7d1d286374">count</a></td></tr>
@@ -107,7 +107,7 @@ Public Attributes</h2></td></tr>
 <div class="textblock"><p>Represents a single field within a struct/object.</p>
 <p>The values in the <a class="el" href="../../d6/d54/structsnaky__obj__field.html">snaky_obj_field</a> are in the order of: name, data type, offset, size, count. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00317">317</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00294">294</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a6daeed1cfbaa70257d71cb7d1d286374" name="a6daeed1cfbaa70257d71cb7d1d286374"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6daeed1cfbaa70257d71cb7d1d286374">&#9670;&#160;</a></span>count</h2>
@@ -123,25 +123,25 @@ Public Attributes</h2></td></tr>
 <p>The number of elements within the field. If the field is a single value, then this should be 1. If the field is an array, then this should be equal to the total number of elements within that array excluding nested arrays.</p>
 <dl class="section important"><dt>Important</dt><dd>If this value is 0 when the snaky_read_object(...) function is called, it is automatically set to 1 by default. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00354">354</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00331">331</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
-<a id="a253f380c7e59722cb214d97fbe28065e" name="a253f380c7e59722cb214d97fbe28065e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a253f380c7e59722cb214d97fbe28065e">&#9670;&#160;</a></span>data_type</h2>
+<a id="a015745216b721f61e35554e462978e64" name="a015745216b721f61e35554e462978e64"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a015745216b721f61e35554e462978e64">&#9670;&#160;</a></span>data_type</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="../../da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3b">snaky_data_type</a> snaky_obj_field::data_type</td>
+          <td class="memname">unsigned int snaky_obj_field::data_type</td>
         </tr>
       </table>
 </div><div class="memdoc">
 <p>The data type of the attribute and value.</p>
-<dl class="section important"><dt>Important</dt><dd>Do not use SNAKY_ARRAY, even if the object's field is an array. The data type should always reflect the underlying type; so if it's an integer array, it should be SNAKY_INT. </dd></dl>
+<dl class="section important"><dt>Important</dt><dd>Do not use SNAKY_ARRAY, even if the object's field is an array. The data type should always reflect the underlying type; so if it's an integer array, it should be EXPRIUM_INT. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00332">332</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00309">309</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -158,7 +158,7 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>The attribute in the original attribute string to target. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00322">322</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00299">299</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -175,7 +175,7 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>The offset in the struct where the matching value is found. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00337">337</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00314">314</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
@@ -192,7 +192,7 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>The size of a single element within the field. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00342">342</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dd1/snaky__strings_8h_source.html#l00319">319</a> of file <a class="el" href="../../da/dd1/snaky__strings_8h_source.html">snaky_strings.h</a>.</p>
 
 </div>
 </div>
