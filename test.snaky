@@ -1,3 +1,4 @@
 {<
-	my_test_value = 1947;
+	my_test_value : int = 1947;
+	value2 : uint = UINT_MIN + my_test_value * 3.24;
 >};

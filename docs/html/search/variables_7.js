@@ -1,4 +1,9 @@
 var searchData=
 [
-  ['size_0',['size',['../da/d8e/structsnaky__string.html#a85e63e0d2ddb7041dede79aa8cf17d40',1,'snaky_string::size'],['../d3/dea/structsnaky__attrib__map.html#a3b816081c4d6e8a8128cc3c88e38a8d0',1,'snaky_attrib_map::size'],['../d9/dbf/structsnaky__attrib__list.html#a36c4e2abb9e86b88b6bf709b83b688af',1,'snaky_attrib_list::size'],['../d6/d54/structsnaky__obj__field.html#a1ff1b5bd97a192cdfcf4e712a940f2b6',1,'snaky_obj_field::size']]]
+  ['name_0',['name',['../dc/dd7/structsnaky__attrib__entry.html#a70bb215b9e29191234d5b4d2025048f0',1,'snaky_attrib_entry::name'],['../d6/d54/structsnaky__obj__field.html#aa6d6f08d4d1c9394e78a52c941e4eb46',1,'snaky_obj_field::name']]],
+  ['name_5flen_1',['name_len',['../d3/dde/structsnaky__attrib__info.html#a1ddc39df660a6a476cdf3f77cb33beaa',1,'snaky_attrib_info']]],
+  ['name_5fpos_2',['name_pos',['../d3/dde/structsnaky__attrib__info.html#a30f14b97cbcf1579b42fdc40cebc6330',1,'snaky_attrib_info']]],
+  ['next_5fattrib_5fpos_3',['next_attrib_pos',['../d3/dde/structsnaky__attrib__info.html#a69c781ea1f1adf721c8b7741d7cd018b',1,'snaky_attrib_info']]],
+  ['next_5fobject_5fpos_4',['next_object_pos',['../d3/dde/structsnaky__attrib__info.html#a1c18a8c2a1a81d52d565816c83f641c2',1,'snaky_attrib_info']]],
+  ['num_5fargs_5',['num_args',['../de/d18/structsnaky__func.html#a53a0e3920f56436983f6e8ccdd760958',1,'snaky_func']]]
 ];

@@ -1,9 +1,9 @@
 #define _USE_MATH_DEFINES
 
+#include <float.h>
 #include <math.h>
 #include <ctype.h>
 #include <string.h>
-#include "vibrant_logs.h"
 #include "dynamic_array_spellbook.h"
 #include "dynamic_map_spellbook.h"
 #include "snaky_strings.h"
@@ -44,51 +44,11 @@
 #define SELF_KEYWORD "SELF"
 #define PARENT_KEYWORD "PARENT"
 
-static bool init = false;
-
-// map of constant names to constant values:
-typedef struct constant_registry
-{
-	char **keys;
-	float *values;
-	size_t size, capacity;
-	bool alloc_failure;
-} constant_registry;
-static constant_registry constants = {0};
-
-// maps of function names to generic pointers:
-
-typedef struct eval_func_registry
-{
-	char **keys;
-	snaky_eval_func *values;
-	size_t size, capacity;
-	bool alloc_failure;
-} eval_func_registry;
-static eval_func_registry eval_functions = {0};
-
-typedef struct function
-{
-	void *fn_ptr;
-	size_t num_args;
-	snaky_data_type return_type;
-} function;
-typedef struct func_registry
-{
-	char **keys;
-	function *values;
-	size_t size, capacity;
-	bool alloc_failure;
-} func_registry;
-static func_registry functions = {0};
-
-static int encrypt_key = INT_MAX % 26;
-
 // custom functions used in attribute expressions:
-static float cstm_factorial(float f)
+static double cstm_factorial(double f)
 {
 	if(f == 0)
-		return 1.0f;
+		return 1.0;
 
 	float ff = f;
 	while(f > 1)
@@ -96,30 +56,30 @@ static float cstm_factorial(float f)
 
 	return ff;
 }
-static float cstm_rads(float f)
+static double cstm_rads(double f)
 {
-	return f * (M_PI / 180.0f);
+	return f * (M_PI / 180.0);
 }
-static float cstm_abs(float f)
+static double cstm_abs(double f)
 {
 	return abs((int) f);
 }
-static float cstm_pow(float *args, size_t n)
+static double cstm_pow(double *args, size_t n)
 {
-	return powf(args[0], args[1]);
+	return pow(args[0], args[1]);
 }
-static float cstm_max(float *args, size_t n)
+static double cstm_max(double *args, size_t n)
 {
-	return fmaxf(args[0], args[1]);
+	return fmax(args[0], args[1]);
 }
-static float cstm_min(float *args, size_t n)
+static double cstm_min(double *args, size_t n)
 {
-	return fminf(args[0], args[1]);
+	return fmin(args[0], args[1]);
 }
-static float cstm_dist(float *args, size_t n)
+static double cstm_dist(double *args, size_t n)
 {
-	float x1 = args[0], y1 = args[1], x2 = args[3], y2 = args[4];
-	return sqrtf(powf(x2 - x1, 2) + powf(y2 - y1, 2));
+	double x1 = args[0], y1 = args[1], x2 = args[3], y2 = args[4];
+	return sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2));
 }
 static float cstm_logf(float *args, size_t n)
 {
@@ -131,7 +91,7 @@ static float cstm_logf(float *args, size_t n)
 
 	return logf(x) / logf(base);
 }
-static double cstm_logd(float *args, size_t n)
+static double cstm_logd(double *args, size_t n)
 {
 	double base = args[0];
 	double x = args[1];
@@ -142,111 +102,164 @@ static double cstm_logd(float *args, size_t n)
 	return log(x) / log(base);
 }
 
-int snaky_init()
+static int init_predefined_funcs(snaky_context *context)
 {
-	if(init)
+	dynmaps_init(&context->constants);
+	if(context->constants.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Cannot re-initialize snaky_strings!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for constants registry!\n");
 		return 0;
 	}
 
-	dynmaps_init(&constants);
-	if(constants.alloc_failure)
+	dynmaps_init(&context->eval_functions);
+	if(context->eval_functions.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Failed to allocate memory for constants registry!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for evaluation functions registry!\n");
 		return 0;
 	}
 
-	dynmaps_init(&eval_functions);
-	if(eval_functions.alloc_failure)
+	dynmaps_init(&context->functions);
+	if(context->functions.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Failed to allocate memory for evaluation functions registry!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for functions registry!\n");
 		return 0;
 	}
-
-	dynmaps_init(&functions);
-	if(functions.alloc_failure)
-	{
-		vl_log(VL_ERROR, "Failed to allocate memory for functions registry!\n");
-		return 0;
-	}
-
-	// make 'init' true here since define_constant(...) will fail if it's false
-	init = true;
 
 	// define some constants
-	if(!snaky_define_constant("E", M_E))
+	if(!snaky_define_constant(context, "E", M_E))
 		return 0;
-	if(!snaky_define_constant("PI", M_PI))
+	if(!snaky_define_constant(context, "PI", M_PI))
 		return 0;
-	if(!snaky_define_constant("INF", INFINITY))
+	if(!snaky_define_constant(context, "INF", INFINITY))
 		return 0;
-	if(!snaky_define_constant("NAN", NAN))
+	if(!snaky_define_constant(context, "NAN", NAN))
+		return 0;
+
+	if(!snaky_define_constant(context, "INT_MAX", INT_MAX))
+		return 0;
+	if(!snaky_define_constant(context, "UINT_MAX", UINT_MAX))
+		return 0;
+	if(!snaky_define_constant(context, "FLOAT_MAX", FLT_MAX))
+		return 0;
+	if(!snaky_define_constant(context, "DOUBLE_MAX", DBL_MAX))
+		return 0;
+	if(!snaky_define_constant(context, "INT_MIN", INT_MIN))
+		return 0;
+	if(!snaky_define_constant(context, "UINT_MIN", 0))
+		return 0;
+	if(!snaky_define_constant(context, "FLOAT_MIN", FLT_MIN))
+		return 0;
+	if(!snaky_define_constant(context, "DOUBLE_MIN", DBL_MIN))
 		return 0;
 
 	// define some functions
-	if(!snaky_define_eval_function("factorial", cstm_factorial))
+	if(!snaky_define_eval_function(context, "factorial", cstm_factorial))
 		return 0;
-	if(!snaky_define_eval_function("sin", sinf))
+	if(!snaky_define_eval_function(context, "sin", sin))
 		return 0;
-	if(!snaky_define_eval_function("cos", cosf))
+	if(!snaky_define_eval_function(context, "cos", cos))
 		return 0;
-	if(!snaky_define_eval_function("tan", tanf))
+	if(!snaky_define_eval_function(context, "tan", tan))
 		return 0;
-	if(!snaky_define_eval_function("sqrt", sqrtf))
+	if(!snaky_define_eval_function(context, "sqrt", sqrt))
 		return 0;
-	if(!snaky_define_eval_function("rads", cstm_rads))
+	if(!snaky_define_eval_function(context, "rads", cstm_rads))
 		return 0;
-	if(!snaky_define_eval_function("round", roundf))
+	if(!snaky_define_eval_function(context, "round", round))
 		return 0;
-	if(!snaky_define_eval_function("floor", floorf))
+	if(!snaky_define_eval_function(context, "floor", floor))
 		return 0;
-	if(!snaky_define_eval_function("ceil", ceilf))
+	if(!snaky_define_eval_function(context, "ceil", ceil))
 		return 0;
-	if(!snaky_define_eval_function("abs", cstm_abs))
-		return 0;
-
-	if(!snaky_define_function("pow", SNAKY_FLOAT, cstm_pow, 2))
-		return 0;
-	if(!snaky_define_function("max", SNAKY_FLOAT, cstm_max, 2))
-		return 0;
-	if(!snaky_define_function("min", SNAKY_FLOAT, cstm_min, 2))
-		return 0;
-	if(!snaky_define_function("dist", SNAKY_FLOAT, cstm_dist, 4))
-		return 0;
-	if(!snaky_define_function("logf", SNAKY_FLOAT, cstm_logf, 2))
-		return 0;
-	if(!snaky_define_function("logd", SNAKY_DOUBLE, cstm_logd, 2))
+	if(!snaky_define_eval_function(context, "abs", cstm_abs))
 		return 0;
 
-	vl_log(VL_SUCCESS, "snaky_strings successfully initialized!\n");
+	if(!snaky_define_function(context, "pow", SNAKY_DOUBLE, cstm_pow, 2))
+		return 0;
+	if(!snaky_define_function(context, "max", SNAKY_DOUBLE, cstm_max, 2))
+		return 0;
+	if(!snaky_define_function(context, "min", SNAKY_DOUBLE, cstm_min, 2))
+		return 0;
+	if(!snaky_define_function(context, "dist", SNAKY_DOUBLE, cstm_dist, 4))
+		return 0;
+	if(!snaky_define_function(context, "logf", SNAKY_FLOAT, cstm_logf, 2))
+		return 0;
+	if(!snaky_define_function(context, "logd", SNAKY_DOUBLE, cstm_logd, 2))
+		return 0;
 
 	return 1;
 }
-bool snaky_is_init()
+snaky_context *snaky_create()
 {
-	return init;
-}
-int snaky_shutdown()
-{
-	if(!init)
+	snaky_context *context = calloc(1, sizeof(snaky_context));
+	if(!context)
+		return NULL;
+
+	// initialize VibrantLogs instance
+	context->logger = vl_create();
+	if(!context->logger)
 	{
-		vl_log(VL_ERROR, "snaky_strings was never initialized, cannot shutdown!\n");
-		return 0;
+		free(context);
+		return NULL;
 	}
 
-	dynmaps_free_strkey(&constants);
-	dynmaps_free_strkey(&eval_functions);
-	dynmaps_free_strkey(&functions);
+	if(!init_predefined_funcs(context))
+	{
+		vl_destroy(context->logger);
+		free(context);
+		return NULL;
+	}
 
-	vl_log(VL_SUCCESS, "snaky_strings successfully shut down!\n");
+	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context successfully initialized!\n");
 
-	return 1;
+	return context;
+}
+snaky_context *snaky_create_custom_config(vl_config *config)
+{
+	if(!config)
+		return NULL;
+
+	snaky_context *context = calloc(1, sizeof(snaky_context));
+	if(!context)
+		return NULL;
+
+	// initialize VibrantLogs instance
+	context->logger = vl_create_custom_config(config);
+	if(!context->logger)
+	{
+		free(context);
+		return NULL;
+	}
+
+	if(!init_predefined_funcs(context))
+	{
+		vl_destroy(context->logger);
+		free(context);
+		return NULL;
+	}
+
+	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context successfully initialized!\n");
+
+	return context;
+}
+void snaky_destroy(snaky_context *context)
+{
+	if(!context)
+		return;
+
+	dynmaps_free_strkey(&context->constants);
+	dynmaps_free_strkey(&context->eval_functions);
+	dynmaps_free_strkey(&context->functions);
+
+	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context successfully destroyed!\n");
+
+	vl_destroy(context->logger);
+	free(context);
 }
 
-int snaky_create_str(snaky_string *str, char *data)
+int snaky_create_str(snaky_context *context, snaky_string *str, char *data)
 {
-	if(!str || !data)
+	if(!context || !context->logger || !str || !data)
 		return 0;
 
 	// clear out old memory if necessary
@@ -256,7 +269,7 @@ int snaky_create_str(snaky_string *str, char *data)
 	str->data = strdup(data);
 	if(!str->data)
 	{
-		vl_log(VL_ERROR, "Failed to create snaky_string! Memory allocation failed!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to create snaky_string! Memory allocation failed!\n");
 		return 0;
 	}
 	str->len = strlen(data);
@@ -265,9 +278,9 @@ int snaky_create_str(snaky_string *str, char *data)
 
 	return 1;
 }
-int snaky_prepare_str(snaky_string *str, size_t bytes)
+int snaky_prepare_str(snaky_context *context, snaky_string *str, size_t bytes)
 {
-	if(!str)
+	if(!context || !context->logger || !str)
 		return 0;
 
 	// clear out old memory if necessary
@@ -277,7 +290,7 @@ int snaky_prepare_str(snaky_string *str, size_t bytes)
 	str->data = calloc(bytes, sizeof(char));
 	if(!str->data)
 	{
-		vl_log(VL_ERROR, "Failed to prepare snaky_string! Memory allocation failed!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to prepare snaky_string! Memory allocation failed!\n");
 		return 0;
 	}
 	str->len = 0;
@@ -295,9 +308,9 @@ void snaky_free_str(snaky_string *str)
 	str->len = 0;
 	str->size = 0;
 }
-int snaky_strcpy(snaky_string *dest, const char *src)
+int snaky_strcpy(snaky_context *context, snaky_string *dest, const char *src)
 {
-	if(!dest || !src)
+	if(!context || !context->logger || !dest || !src)
 		return 0;
 
 	// compare lengths of each string
@@ -312,12 +325,12 @@ int snaky_strcpy(snaky_string *dest, const char *src)
 		size_t bytes_needed = (src_len + 1) - curr_size;
 		if(dest->size >= SIZE_MAX - bytes_needed)
 		{
-			vl_log(VL_ERROR, "snaky_string size is too large! SIZE_MAX reached.\n");
+			vl_log(context->logger, VL_ERROR, "snaky_string size is too large! SIZE_MAX reached.\n");
 			return 0;
 		}
 		size_t new_size = dest->size + bytes_needed;
 
-		if(!snaky_realloc_str(dest, new_size))
+		if(!snaky_realloc_str(context, dest, new_size))
 			return 0;
 	}
 
@@ -327,7 +340,7 @@ int snaky_strcpy(snaky_string *dest, const char *src)
 
 	return 1;
 }
-int snaky_strcat(snaky_string *str, const char *s)
+int snaky_strcat(snaky_context *context, snaky_string *str, const char *s)
 {
 	if(!str || !s)
 		return 0;
@@ -336,7 +349,7 @@ int snaky_strcat(snaky_string *str, const char *s)
 
 	if(str->size + s_len >= str->size)
 	{
-		if(!snaky_realloc_str(str, str->size + s_len))
+		if(!snaky_realloc_str(context, str, str->size + s_len))
 			return 0;
 	}
 
@@ -352,15 +365,15 @@ int snaky_strequals(const snaky_string *str1, const snaky_string *str2)
 
 	return strcmp(str1->data, str2->data) == 0;
 }
-int snaky_realloc_str(snaky_string *str, size_t bytes)
+int snaky_realloc_str(snaky_context *context, snaky_string *str, size_t bytes)
 {
-	if(!str)
+	if(!context || !context->logger || !str)
 		return 0;
 
 	char *new_data = realloc(str->data, bytes);
 	if(!new_data)
 	{
-		vl_log(VL_ERROR, "Failed to reallocate snaky_string's memory!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to reallocate snaky_string!\n");
 		return 0;
 	}
 	str->data = new_data;
@@ -472,10 +485,7 @@ static void skip_comment(const char **str, size_t *out_num_spaces)
 	}
 
 	if(!**str)
-	{
-		vl_log(VL_ERROR, "Expected '*/' to close off a comment in string: '%s'!\n", comment_origin);
 		return;
-	}
 
 	// when the '*/' is found, skip those last 2 chars
 	(*str) += 2;
@@ -651,6 +661,12 @@ static void resolve_data_type(const char *start, size_t *out_jump, snaky_attrib_
 		if(out_jump)
 			*out_jump += 3;
 	}
+	else if(strncmp(start, "uint", 4) == 0)
+	{
+		out_info->data_type = SNAKY_UINT;
+		if(out_jump)
+			*out_jump += 4;
+	}
 	else if(strncmp(start, "float", 5) == 0)
 	{
 		out_info->data_type = SNAKY_FLOAT;
@@ -777,7 +793,7 @@ static int match_word(const char **str, const char *str2, size_t str2_len)
 	return match;
 }
 
-static int parse_dimensions(const char *str_origin, const char *attrib_name_pos, size_t attrib_name_len, size_t *out_dimensions, size_t *out_num_dimensions, snaky_attrib_info *out_info)
+static int parse_dimensions(snaky_context *context, const char *str_origin, const char *attrib_name_pos, size_t attrib_name_len, size_t *out_dimensions, size_t *out_num_dimensions, snaky_attrib_info *out_info)
 {
 	*out_num_dimensions = 0;
 
@@ -808,7 +824,7 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name_pos,
 
 		if(!*p)
 		{
-			vl_log(VL_ERROR, "Unexpected termination of array string: '%s'!\n", array_start);
+			vl_log(context->logger, VL_ERROR, "Unexpected termination of array string: '%s'!\n", array_start);
 			return 0;
 		}
 
@@ -818,7 +834,7 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name_pos,
 			// make sure the max amount of dimensions is not crossed
 			if(depth >= SNAKY_MAX_ARR_DIMENSIONS)
 			{
-				vl_log(VL_ERROR, "Max number of array dimensions reached: '%s'!\n", array_start);
+				vl_log(context->logger, VL_ERROR, "Max number of array dimensions reached: '%s'!\n", array_start);
 				return 0;
 			}
 
@@ -847,7 +863,7 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name_pos,
 			// if no arrays have been found yet, error out
 			if(depth == 0)
 			{
-				vl_log(VL_ERROR, "Empty array encountered: '%s'!\n", array_start);
+				vl_log(context->logger, VL_ERROR, "Empty array encountered: '%s'!\n", array_start);
 				return 0;
 			}
 
@@ -860,7 +876,7 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name_pos,
 			snaky_skip_whitespace(&p, NULL);
 			if(*p == ARR_ELEM_DELIM)
 			{
-				vl_log(VL_ERROR, "Empty element encountered: '%s'!\n", array_start);
+				vl_log(context->logger, VL_ERROR, "Empty element encountered: '%s'!\n", array_start);
 				return 0;
 			}
 			continue;
@@ -872,7 +888,7 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name_pos,
 			// if no arrays have been found yet, error out
 			if(depth == 0)
 			{
-				vl_log(VL_ERROR, "Empty array encountered: '%s'!\n", array_start);
+				vl_log(context->logger, VL_ERROR, "Empty array encountered: '%s'!\n", array_start);
 				return 0;
 			}
 
@@ -892,7 +908,7 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name_pos,
 				// enforce that every array has the same amount of elements:
 				if(dimension_counts[depth] != elem_count)
 				{
-					vl_log(VL_ERROR, "Array size does not match other dimensions: '%s'!\n", array_start);
+					vl_log(context->logger, VL_ERROR, "Array size does not match other dimensions: '%s'!\n", array_start);
 					return 0;
 				}
 			}
@@ -930,14 +946,14 @@ static int parse_dimensions(const char *str_origin, const char *attrib_name_pos,
 	}
 
 	if(!*p)
-		vl_log(VL_ERROR, "Failed to parse dimensions in array: '%s'!\n", array_start);
+		vl_log(context->logger, VL_ERROR, "Failed to parse dimensions in array: '%s'!\n", array_start);
 
 	return 0;
 }
 
 typedef const char *(*end_pos_func)(const char*);
-static int prepare_parse_target_attrib(const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
-static int parse_value(const char *str_origin, const char *value_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, end_pos_func end_pos_fn, snaky_attrib_info *out_info)
+static int prepare_parse_target_attrib(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
+static int parse_value(snaky_context *context, const char *str_origin, const char *value_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, end_pos_func end_pos_fn, snaky_attrib_info *out_info)
 {
 	const char *end_pos = NULL;
 	if(end_pos_fn)
@@ -955,7 +971,7 @@ static int parse_value(const char *str_origin, const char *value_start, snaky_st
 		end_pos++;
 		if(!*value_start_copy)
 		{
-			vl_log(VL_ERROR, "Unexpected termination of string while parsing value: '%s'\n", value_start_copy_origin);
+			vl_log(context->logger, VL_ERROR, "Unexpected termination of string while parsing value: '%s'\n", value_start_copy_origin);
 			return 0;
 		}
 	}
@@ -970,7 +986,7 @@ static int parse_value(const char *str_origin, const char *value_start, snaky_st
 		{
 			size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
 			size_t num_dimensions = 0;
-			if(!parse_dimensions(str_origin, out_info->name_pos, out_info->name_len, dimensions, &num_dimensions, out_info))
+			if(!parse_dimensions(context, str_origin, out_info->name_pos, out_info->name_len, dimensions, &num_dimensions, out_info))
 				return 0;
 
 			obtain_array_len(dimensions, num_dimensions, out_info);
@@ -984,7 +1000,7 @@ static int parse_value(const char *str_origin, const char *value_start, snaky_st
 		{
 			if(i + 1 >= sbuffer->size)
 			{
-				if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
+				if(!snaky_realloc_str(context, sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
 					return 0;
 			}
 		}
@@ -1012,7 +1028,7 @@ static int parse_value(const char *str_origin, const char *value_start, snaky_st
 	return_next_attrib_pos(value_start, out_info);
 
 	// as long as the value returned is another attribute, re-parse it
-	while(prepare_parse_target_attrib(str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
+	while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
 	return 1;
 }
 static int find_array_element(const char *array_start, const char *array_end, const int *indices, size_t num_indices, size_t depth, const char **out_elem_start)
@@ -1107,7 +1123,7 @@ static int find_array_element(const char *array_start, const char *array_end, co
 
 	return 0;
 }
-static int parse_array_element(const char *str_origin, const char *array_start, const char *array_end, const char *elem_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int parse_array_element(snaky_context *context, const char *str_origin, const char *array_start, const char *array_end, const char *elem_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	// save original pos of array
 	const char *array_origin = array_start;
@@ -1124,7 +1140,7 @@ static int parse_array_element(const char *str_origin, const char *array_start, 
 	snaky_skip_whitespace(&array_start, NULL);
 	if(array_start == array_end)
 	{
-		vl_log(VL_ERROR, "An empty array was encountered, cannot parse elements! String: '%s'!\n", str_origin);
+		vl_log(context->logger, VL_ERROR, "An empty array was encountered, cannot parse elements! String: '%s'!\n", str_origin);
 		return 0;
 	}
 
@@ -1145,7 +1161,7 @@ static int parse_array_element(const char *str_origin, const char *array_start, 
 		const char *nested_array_end = snaky_find_end_of_array(array_start);
 		if(!nested_array_end)
 		{
-			vl_log(VL_ERROR, "No end of array found: '%s'!\n", array_start);
+			vl_log(context->logger, VL_ERROR, "No end of array found: '%s'!\n", array_start);
 			return 0;
 		}
 
@@ -1156,7 +1172,7 @@ static int parse_array_element(const char *str_origin, const char *array_start, 
 			{
 				if(i + 1 >= sbuffer->size)
 				{
-					if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
+					if(!snaky_realloc_str(context, sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
 						return 0;
 				}
 			}
@@ -1192,7 +1208,7 @@ static int parse_array_element(const char *str_origin, const char *array_start, 
 		{
 			if(i + 1 >= sbuffer->size)
 			{
-				if(!snaky_realloc_str(sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
+				if(!snaky_realloc_str(context, sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
 					return 0;
 			}
 		}
@@ -1221,38 +1237,38 @@ static int parse_array_element(const char *str_origin, const char *array_start, 
 }
 
 // either parse an array, string, object, or just any generic value
-static int parse_arr_str_obj_value(const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int parse_arr_str_obj_value(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	// determine if a nested attribute or string is given
 	if(*attribs_start == ARR_OPENING)
 	{
 		if(out_info)
 			out_info->data_type = SNAKY_ARRAY;
-		return parse_value(str_origin, attribs_start, sbuffer, buffer, buffer_size, snaky_find_end_of_array, out_info);
+		return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, snaky_find_end_of_array, out_info);
 	}
 	else if(*attribs_start == DOUBLE_QUOTE || *attribs_start == SINGLE_QUOTE)
 	{
 		if(out_info)
 			out_info->data_type = SNAKY_STRING;
-		return parse_value(str_origin, attribs_start, sbuffer, buffer, buffer_size, find_end_of_str, out_info);
+		return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, find_end_of_str, out_info);
 	}
 	else if(strncmp(attribs_start, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) == 0)
 	{
 		if(out_info)
 			out_info->data_type = SNAKY_OBJECT;
-		return parse_value(str_origin, attribs_start, sbuffer, buffer, buffer_size, snaky_find_end_of_attribs, out_info);
+		return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, snaky_find_end_of_attribs, out_info);
 	}
 
-	return parse_value(str_origin, attribs_start, sbuffer, buffer, buffer_size, NULL, out_info);
+	return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, NULL, out_info);
 }
 // determines if an attribute is undefined and if so, return 'UNDEF' as the value
-static int parse_undef(const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int parse_undef(snaky_context *context, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	// if no value found, use UNDEF for undefined
 	if(*attribs_start == ATTRIB_DELIM)
 	{
 		if(sbuffer)
-			snaky_strcpy(sbuffer, SNAKY_UNDEF);
+			snaky_strcpy(context, sbuffer, SNAKY_UNDEF);
 		else if(buffer && buffer_size > 0)
 			snprintf(buffer, buffer_size, SNAKY_UNDEF);
 		return_next_attrib_pos(attribs_start, out_info);
@@ -1262,7 +1278,7 @@ static int parse_undef(const char *attribs_start, snaky_string *sbuffer, char *b
 	return 0;
 }
 // if using a snaky_string, 'sbuffer' won't be NULL, but if using a normal stack-allocated buffer, it will be NULL
-static int parse_target_attrib(const char *str_origin, const char *attribs_start, const char *attrib_name, size_t attrib_len, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int parse_target_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, const char *attrib_name, size_t attrib_len, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	// first of all, obtain any pre-value info
 	obtain_pre_value_info(attribs_start, out_info);
@@ -1274,11 +1290,11 @@ static int parse_target_attrib(const char *str_origin, const char *attribs_start
 
 	if(!*attribs_start)
 	{
-		vl_log(VL_ERROR, "Expected '=' or '%c' after attribute: '%s'!\n", ATTRIB_DELIM, attrib_name);
+		vl_log(context->logger, VL_ERROR, "Expected '=' or '%c' after attribute: '%s'!\n", ATTRIB_DELIM, attrib_name);
 		return 0;
 	}
 
-	if(parse_undef(attribs_start, sbuffer, buffer, buffer_size, out_info))
+	if(parse_undef(context, attribs_start, sbuffer, buffer, buffer_size, out_info))
 		return 1;
 
 	// go to the character after the '='
@@ -1287,14 +1303,14 @@ static int parse_target_attrib(const char *str_origin, const char *attribs_start
 
 	if(!*attribs_start)
 	{
-		vl_log(VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", str_origin);
+		vl_log(context->logger, VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", str_origin);
 		return 0;
 	}
 
-	return parse_arr_str_obj_value(str_origin, attribs_start, sbuffer, buffer, buffer_size, out_info);
+	return parse_arr_str_obj_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, out_info);
 }
 // turn a multidimensional index into a linear index
-static int get_linear_index(const char *str_origin, const char **index_values, size_t num_indices, size_t *dimensions, size_t num_dimensions, size_t *out_index, char *out_error_msg_buf, size_t out_error_msg_buf_size)
+static int get_linear_index(snaky_context *context, const char *str_origin, const char **index_values, size_t num_indices, size_t *dimensions, size_t num_dimensions, size_t *out_index, char *out_error_msg_buf, size_t out_error_msg_buf_size)
 {
 	// default to index 0
 	*out_index = 0;
@@ -1311,7 +1327,7 @@ static int get_linear_index(const char *str_origin, const char **index_values, s
 	for(size_t i = 0; i < num_indices; ++i)
 	{
 		int idx = 0;
-		if(!snaky_parse_int(str_origin, index_values[i], &idx))
+		if(!snaky_parse_int(context, str_origin, index_values[i], &idx))
 		{
 			snprintf(out_error_msg_buf, out_error_msg_buf_size, "failed to convert '%s' to an integer", index_values[i]);
 			return 0;
@@ -1343,11 +1359,11 @@ static int get_linear_index(const char *str_origin, const char **index_values, s
 	return 1;
 }
 // turn a linear index into a multidimensional index
-static int get_multidimensional_index(const char *str_origin, size_t index, size_t *dimensions, size_t num_dimensions, char *out_result, size_t out_result_size, char *out_error_msg_buf, size_t out_error_msg_buf_size)
+static int get_multidimensional_index(snaky_context *context, const char *str_origin, size_t index, size_t *dimensions, size_t num_dimensions, char *out_result, size_t out_result_size, char *out_error_msg_buf, size_t out_error_msg_buf_size)
 {
 	if(num_dimensions == 0 || !dimensions)
 	{
-		vl_log(VL_ERROR, "Failed to parse linear index: invalid dimensions!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to parse linear index: invalid dimensions!\n");
 		out_result[0] = '\0';
 		return 0;
 	}
@@ -1360,7 +1376,7 @@ static int get_multidimensional_index(const char *str_origin, size_t index, size
 		size_t dim_size = dimensions[d - 1];
 		if(dim_size == 0)
 		{
-			vl_log(VL_ERROR, "Dimension size cannot be 0!\n");
+			vl_log(context->logger, VL_ERROR, "Dimension size cannot be 0!\n");
 			return 0;
 		}
 
@@ -1375,7 +1391,7 @@ static int get_multidimensional_index(const char *str_origin, size_t index, size
 
 	return 1;
 }
-static int parse_array_subscript(const char *const str_origin, const char *const array, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int parse_array_subscript(snaky_context *context, const char *const str_origin, const char *const array, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	char index_values[SNAKY_MAX_ARR_DIMENSIONS][SNAKY_BUF_SIZE] = {0};
 	size_t num_indices = 0;
@@ -1419,7 +1435,7 @@ static int parse_array_subscript(const char *const str_origin, const char *const
 
 		size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
 		size_t num_dimensions = 0;
-		if(!parse_dimensions(str_origin, array, actual_array_len, dimensions, &num_dimensions, out_info))
+		if(!parse_dimensions(context, str_origin, array, actual_array_len, dimensions, &num_dimensions, out_info))
 			return 0;
 
 		// return array length
@@ -1428,9 +1444,9 @@ static int parse_array_subscript(const char *const str_origin, const char *const
 
 		char error_msg_buf[SNAKY_BUF_SIZE] = {0};
 		size_t index = 0;
-		if(!get_linear_index(str_origin, index_values_ptr, num_indices, dimensions, num_dimensions, &index, error_msg_buf, sizeof(error_msg_buf)))
+		if(!get_linear_index(context, str_origin, index_values_ptr, num_indices, dimensions, num_dimensions, &index, error_msg_buf, sizeof(error_msg_buf)))
 		{
-			vl_log(VL_ERROR, "Failed to parse index: %s for array '%s'!\n", error_msg_buf, array);
+			vl_log(context->logger, VL_ERROR, "Failed to parse index: %s for array '%s'!\n", error_msg_buf, array);
 			return 0;
 		}
 
@@ -1443,12 +1459,12 @@ static int parse_array_subscript(const char *const str_origin, const char *const
 					a++;
 				if(!*a)
 				{
-					vl_log(VL_ERROR, "Unexpected termination of string: '%s'!\n", array);
+					vl_log(context->logger, VL_ERROR, "Unexpected termination of string: '%s'!\n", array);
 					return 0;
 				}
 				if(strncmp(a, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) == 0)
 				{
-					vl_log(VL_ERROR, "Array elements cannot be parsed yet, a nested attribute string was encountered: '%s'!\n", a);
+					vl_log(context->logger, VL_ERROR, "Array elements cannot be parsed yet, a nested attribute string was encountered: '%s'!\n", a);
 					return 0;
 				}
 
@@ -1457,16 +1473,16 @@ static int parse_array_subscript(const char *const str_origin, const char *const
 				const char *array_end = snaky_find_end_of_array(array_start);
 				if(!array_end)
 				{
-					vl_log(VL_ERROR, "No end of array found: '%s'!\n", array_start);
+					vl_log(context->logger, VL_ERROR, "No end of array found: '%s'!\n", array_start);
 					return 0;
 				}
 
 				int real_indices[num_indices];
 				for(size_t i = 0; i < num_indices; ++i)
 				{
-					if(!snaky_parse_int(str_origin, index_values[i], &real_indices[i]) || real_indices[i] < 0)
+					if(!snaky_parse_int(context, str_origin, index_values[i], &real_indices[i]) || real_indices[i] < 0)
 					{
-						vl_log(VL_ERROR, "Failed to parse index: '%s'!\n", index_values[i]);
+						vl_log(context->logger, VL_ERROR, "Failed to parse index: '%s'!\n", index_values[i]);
 						return 0;
 					}
 				}
@@ -1474,18 +1490,18 @@ static int parse_array_subscript(const char *const str_origin, const char *const
 				const char *elem_start = NULL;
 				if(!find_array_element(array_start, array_end, real_indices, num_indices, 0, &elem_start))
 				{
-					vl_log(VL_ERROR, "Failed to locate array element: '%s'!\n", array);
+					vl_log(context->logger, VL_ERROR, "Failed to locate array element: '%s'!\n", array);
 					return 0;
 				}
 
-				if(!parse_array_element(str_origin, array_start, array_end, elem_start, sbuffer, buffer, buffer_size, out_info))
+				if(!parse_array_element(context, str_origin, array_start, array_end, elem_start, sbuffer, buffer, buffer_size, out_info))
 				{
-					vl_log(VL_ERROR, "Failed to parse array '%s' in string: '%s'!\n", array, str_origin);
+					vl_log(context->logger, VL_ERROR, "Failed to parse array '%s' in string: '%s'!\n", array, str_origin);
 					return 0;
 				}
 
 				// as long as the element is another attribute, re-parse it
-				while(prepare_parse_target_attrib(str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
+				while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
 				return 1;
 			}
 		}
@@ -1507,7 +1523,7 @@ static bool is_string(const char *str)
 	// if all those are true, then it's a string
 	return valid_start && end_pos != NULL;
 }
-static int prepare_parse_target_attrib(const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int prepare_parse_target_attrib(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	size_t attrib_len = attrib_name ? strlen(attrib_name) : 0;
 
@@ -1545,7 +1561,7 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 			// if no more rows, error out
 			if(num_chained_attribs >= SNAKY_MAX_CHAINED_ATTRIBS)
 			{
-				vl_log(VL_ERROR, "Max number of chained attributes reached in targeted nested attribute string: '%s'\n", attrib_name);
+				vl_log(context->logger, VL_ERROR, "Max number of chained attributes reached in targeted nested attribute string: '%s'\n", attrib_name);
 				return 0;
 			}
 
@@ -1574,7 +1590,7 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 
 			if(num_chained_attribs >= SNAKY_MAX_CHAINED_ATTRIBS)
 			{
-				vl_log(VL_ERROR, "Max number of chained attributes reached in targeted nested attribute string: '%s'\n", attrib_name);
+				vl_log(context->logger, VL_ERROR, "Max number of chained attributes reached in targeted nested attribute string: '%s'\n", attrib_name);
 				return 0;
 			}
 
@@ -1604,9 +1620,9 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 			size_t chained_attrib_len = strlen(chained_attrib);
 
 			// if the chained attrib uses an array subscript operator, parse accordingly
-			if(parse_array_subscript(origin, chained_attrib, sbuffer, buffer, buffer_size, out_info))
+			if(parse_array_subscript(context, origin, chained_attrib, sbuffer, buffer, buffer_size, out_info))
 			{
-				while(prepare_parse_target_attrib(origin, origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
+				while(prepare_parse_target_attrib(context, origin, origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
 				return 1;
 			}
 
@@ -1619,7 +1635,7 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 					// the self keyword must be the first chained attrib
 					if(curr_chained_attrib != 0)
 					{
-						vl_log(VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", SELF_KEYWORD, attrib_name);
+						vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", SELF_KEYWORD, attrib_name);
 						return 0;
 					}
 
@@ -1661,7 +1677,7 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 						p--;
 					if(p == origin)
 					{
-						vl_log(VL_ERROR, "Cannot access a parent object in this string: '%s'!\n", origin);
+						vl_log(context->logger, VL_ERROR, "Cannot access a parent object in this string: '%s'!\n", origin);
 						return 0;
 					}
 					p--;
@@ -1703,7 +1719,7 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 				snaky_skip_whitespace(&p, NULL);
 
 				// if just ';' is found, then the value is UNDEF
-				if(parse_undef(p, sbuffer, buffer, buffer_size, out_info))
+				if(parse_undef(context, p, sbuffer, buffer, buffer_size, out_info))
 					return 1;
 
 				if(*p == '=')
@@ -1711,9 +1727,9 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 					p++;
 					snaky_skip_whitespace(&p, NULL);
 
-					if(!parse_arr_str_obj_value(origin, p, sbuffer, buffer, buffer_size, out_info ? out_info : &cursor_info))
+					if(!parse_arr_str_obj_value(context, origin, p, sbuffer, buffer, buffer_size, out_info ? out_info : &cursor_info))
 					{
-						vl_log(VL_ERROR, "Failed to parse chained attribute: '%s' in string: '%s'!\n", chained_attrib, origin);
+						vl_log(context->logger, VL_ERROR, "Failed to parse chained attribute: '%s' in string: '%s'!\n", chained_attrib, origin);
 						return 0;
 					}
 
@@ -1723,7 +1739,7 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 
 				if(!*p)
 				{
-					vl_log(VL_ERROR, "Unexpected termination of string! Failed to find chained attribute '%s' in string: '%s'!\n", chained_attrib, origin);
+					vl_log(context->logger, VL_ERROR, "Unexpected termination of string! Failed to find chained attribute '%s' in string: '%s'!\n", chained_attrib, origin);
 					return 0;
 				}
 			}
@@ -1733,9 +1749,9 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 	}
 
 	// see if user searching for a value within an array (requires '[N]' in 'attrib_name')
-	if(parse_array_subscript(origin, attrib_name, sbuffer, buffer, buffer_size, out_info))
+	if(parse_array_subscript(context, origin, attrib_name, sbuffer, buffer, buffer_size, out_info))
 	{
-		while(prepare_parse_target_attrib(origin, origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
+		while(prepare_parse_target_attrib(context, origin, origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
 		return 1;
 	}
 
@@ -1766,7 +1782,7 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 				curr_attrib_string_end = snaky_find_end_of_attribs(p);
 				if(!curr_attrib_string_end)
 				{
-					vl_log(VL_ERROR, "Expected end of attribute string: '%s'!\n", p);
+					vl_log(context->logger, VL_ERROR, "Expected end of attribute string: '%s'!\n", p);
 					return 0;
 				}
 			}
@@ -1778,12 +1794,12 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 
 			if(!*attribs_start)
 			{
-				vl_log(VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
+				vl_log(context->logger, VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
 				return 0;
 			}
 
 			if(match_word(&attribs_start, attrib_name, attrib_len))
-				return parse_target_attrib(origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
+				return parse_target_attrib(context, origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
 
 			continue;
 		}
@@ -1799,12 +1815,12 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 
 			if(!*attribs_start)
 			{
-				vl_log(VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
+				vl_log(context->logger, VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
 				return 0;
 			}
 
 			if(match_word(&attribs_start, attrib_name, attrib_len))
-				return parse_target_attrib(origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
+				return parse_target_attrib(context, origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
 
 			continue;
 		}
@@ -1812,16 +1828,16 @@ static int prepare_parse_target_attrib(const char *origin, const char *start, co
 
 	return 0;
 }
-int snaky_read_target_attrib_buf(const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+int snaky_read_target_attrib_buf(snaky_context *context, const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
-	return prepare_parse_target_attrib(origin, start, attrib_name, NULL, buffer, buffer_size, out_info);
+	return prepare_parse_target_attrib(context, origin, start, attrib_name, NULL, buffer, buffer_size, out_info);
 }
-int snaky_read_target_attrib_str(const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info)
+int snaky_read_target_attrib_str(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info)
 {
-	return prepare_parse_target_attrib(origin, start, attrib_name, buffer, NULL, 0, out_info);
+	return prepare_parse_target_attrib(context, origin, start, attrib_name, buffer, NULL, 0, out_info);
 }
 
-static int parse_attrib(const char *str_origin, const char *attribs_start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
+static int parse_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
 	obtain_pre_value_info(attribs_start, out_info);
 
@@ -1836,7 +1852,7 @@ static int parse_attrib(const char *str_origin, const char *attribs_start, snaky
 		{
 			if(i + 1 >= name_str->size)
 			{
-				if(!snaky_realloc_str(name_str, name_str->size + STR_CAPACITY_INCREASE))
+				if(!snaky_realloc_str(context, name_str, name_str->size + STR_CAPACITY_INCREASE))
 					return 0;
 			}
 		}
@@ -1844,7 +1860,7 @@ static int parse_attrib(const char *str_origin, const char *attribs_start, snaky
 		{
 			if(i + 1 >= name_buffer_size)
 			{
-				vl_log(VL_WARNING, "Name buffer isn't large enough: size = %zu!\n", name_buffer_size);
+				vl_log(context->logger, VL_WARNING, "Name buffer isn't large enough: size = %zu!\n", name_buffer_size);
 				break;
 			}
 		}
@@ -1874,12 +1890,12 @@ static int parse_attrib(const char *str_origin, const char *attribs_start, snaky
 		*(end_of_buf + 1) = '\0';
 
 	// if no value found, just ';', use UNDEF for undefined value
-	if(parse_undef(attribs_start, value_str, value_buffer, value_buffer_size, out_info))
+	if(parse_undef(context, attribs_start, value_str, value_buffer, value_buffer_size, out_info))
 		return 1;
 
 	if(!*attribs_start)
 	{
-		vl_log(VL_ERROR, "Expected '=' after attribute: '%s'!\n", name_buffer ? name_buffer : name_str->data);
+		vl_log(context->logger, VL_ERROR, "Expected '=' after attribute: '%s'!\n", name_buffer ? name_buffer : name_str->data);
 		return 0;
 	}
 
@@ -1895,13 +1911,13 @@ static int parse_attrib(const char *str_origin, const char *attribs_start, snaky
 
 	if(!*attribs_start)
 	{
-		vl_log(VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", str_origin);
+		vl_log(context->logger, VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", str_origin);
 		return 0;
 	}
 
-	return parse_arr_str_obj_value(str_origin, attribs_start, value_str, value_buffer, value_buffer_size, out_info);
+	return parse_arr_str_obj_value(context, str_origin, attribs_start, value_str, value_buffer, value_buffer_size, out_info);
 }
-static int prepare_parse_attrib(const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
+static int prepare_parse_attrib(snaky_context *context, const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
 	if(!origin || strlen(origin) == 0 || !start || strlen(start) == 0)
 		return 0;
@@ -1916,7 +1932,7 @@ static int prepare_parse_attrib(const char *origin, const char *start, snaky_str
 
 		// see if the first char in the string is just a letter
 		if(isalpha(c))
-			return parse_attrib(origin, p, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+			return parse_attrib(context, origin, p, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 
 		// exit an attrib string when '}>' is found
 		if(p == curr_attrib_string_end)
@@ -1936,7 +1952,7 @@ static int prepare_parse_attrib(const char *origin, const char *start, snaky_str
 				curr_attrib_string_end = snaky_find_end_of_attribs(p);
 				if(!curr_attrib_string_end)
 				{
-					vl_log(VL_ERROR, "Expected end of attribute string: '%s'!\n", p);
+					vl_log(context->logger, VL_ERROR, "Expected end of attribute string: '%s'!\n", p);
 					return 0;
 				}
 			}
@@ -1947,11 +1963,11 @@ static int prepare_parse_attrib(const char *origin, const char *start, snaky_str
 
 			if(!*attribs_start)
 			{
-				vl_log(VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
+				vl_log(context->logger, VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
 				return 0;
 			}
 
-			return parse_attrib(origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+			return parse_attrib(context, origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 		}
 
 		// parse the very next attrib found
@@ -1963,23 +1979,23 @@ static int prepare_parse_attrib(const char *origin, const char *start, snaky_str
 
 			if(*attribs_start)
 			{
-				vl_log(VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
+				vl_log(context->logger, VL_ERROR, "Unexpected termination of attribute string: '%s'!\n", origin);
 				return 0;
 			}
 
-			return parse_attrib(origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+			return parse_attrib(context, origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 		}
 	}
 
 	return 0;
 }
-int snaky_read_attrib_buf(const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
+int snaky_read_attrib_buf(snaky_context *context, const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
-	return prepare_parse_attrib(origin, start, NULL, NULL, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+	return prepare_parse_attrib(context, origin, start, NULL, NULL, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 }
-int snaky_read_attrib_str(const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info)
+int snaky_read_attrib_str(snaky_context *context, const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info)
 {
-	return prepare_parse_attrib(origin, start, name_str, value_str, NULL, 0, NULL, 0, out_info);
+	return prepare_parse_attrib(context, origin, start, name_str, value_str, NULL, 0, NULL, 0, out_info);
 }
 
 static void insert_char_buf(char *buffer, char c)
@@ -1997,17 +2013,20 @@ static const char *insert_str_buf(char *buffer, const char *str)
 
 	return buffer + str_len;
 }
-static int add_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos)
+static int add_attrib(snaky_context *context, snaky_string *sbuffer, char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos)
 {
+	if(!context || !context->logger)
+		return 0;
+
 	size_t str_len = sbuffer ? sbuffer->len : strlen(buffer);
 
 	if(str_len == 0)
 		return 0;
 
-	if(snaky_read_target_attrib_buf(sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, NULL, 0, NULL))
+	if(snaky_read_target_attrib_buf(context, sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, NULL, 0, NULL))
 	{
 		// the attribute already exists, cannot add it
-		vl_log(VL_WARNING, "The attribute '%s' already exists in this attribute string, cannot add it!\n", attrib_name);
+		vl_log(context->logger, VL_WARNING, "The attribute '%s' already exists in this attribute string, cannot add it!\n", attrib_name);
 		return 0;
 	}
 
@@ -2018,7 +2037,7 @@ static int add_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 
 	if(sbuffer)
 	{
-		if(new_total_len + 1 >= sbuffer->size && !snaky_realloc_str(sbuffer, new_total_len + 1))
+		if(new_total_len + 1 >= sbuffer->size && !snaky_realloc_str(context, sbuffer, new_total_len + 1))
 			return 0;
 	}
 	else if(buffer && buffer_size > 0)
@@ -2086,28 +2105,28 @@ static int add_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 
 	return 1;
 }
-int snaky_add_attrib_buf(char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos)
+int snaky_add_attrib_buf(snaky_context *context, char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos)
 {
-	return add_attrib(NULL, buffer, buffer_size, attrib_name, attrib_value, start_pos);
+	return add_attrib(context, NULL, buffer, buffer_size, attrib_name, attrib_value, start_pos);
 }
-int snaky_add_attrib_str(snaky_string *str, const char *attrib_name, const char *attrib_value, const char *start_pos)
+int snaky_add_attrib_str(snaky_context *context, snaky_string *str, const char *attrib_name, const char *attrib_value, const char *start_pos)
 {
-	return add_attrib(str, NULL, 0, attrib_name, attrib_value, NULL);
+	return add_attrib(context, str, NULL, 0, attrib_name, attrib_value, NULL);
 }
 
-int snaky_remove_attrib_buf(char *str, const char *attrib_name)
+int snaky_remove_attrib_buf(snaky_context *context, char *str, const char *attrib_name)
 {
 	size_t attrib_name_len = attrib_name ? strlen(attrib_name) : 0;
 
-	if(!str || strlen(str) == 0 || !attrib_name || attrib_name_len == 0)
+	if(!context || !context->logger || !str || strlen(str) == 0 || !attrib_name || attrib_name_len == 0)
 		return 0;
 
 	// see if the attrib is found
 	snaky_attrib_info info = {0};
 	char attrib_value[SNAKY_BUF_SIZE];
-	if(!snaky_read_target_attrib_buf(str, str, attrib_name, attrib_value, sizeof(attrib_value), &info))
+	if(!snaky_read_target_attrib_buf(context, str, str, attrib_name, attrib_value, sizeof(attrib_value), &info))
 	{
-		vl_log(VL_ERROR, "The '%s' attribute was not found in this string, unable to remove: '%s'!\n", attrib_name, str);
+		vl_log(context->logger, VL_ERROR, "The '%s' attribute was not found in this string, unable to remove: '%s'!\n", attrib_name, str);
 		return 0;
 	}
 
@@ -2126,17 +2145,19 @@ int snaky_remove_attrib_buf(char *str, const char *attrib_name)
 
 	return 1;
 }
-int snaky_remove_attrib_str(snaky_string *str, const char *attrib_name)
+int snaky_remove_attrib_str(snaky_context *context, snaky_string *str, const char *attrib_name)
 {
-	int s = snaky_remove_attrib_buf(str->data, attrib_name);
+	int s = snaky_remove_attrib_buf(context, str->data, attrib_name);
+	if(!s)
+		return s;
 	str->len = strlen(str->data);
 	return s;
 }
-int snaky_remove_attribs_buf(char *str, const char *attribs)
+int snaky_remove_attribs_buf(snaky_context *context, char *str, const char *attribs)
 {
 	size_t attribs_len = attribs ? strlen(attribs) : 0;
 
-	if(!str || strlen(str) == 0 || !attribs || attribs_len == 0)
+	if(!context || !context->logger || !str || strlen(str) == 0 || !attribs || attribs_len == 0)
 		return 0;
 
 	// generate an attrib map (remember the values of these attributes shoud be 'UNDEF')
@@ -2144,11 +2165,11 @@ int snaky_remove_attribs_buf(char *str, const char *attribs)
 	dynmaps_init(&map);
 	if(map.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Failed to allocate memory for attribute map!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for attribute map!\n");
 		return 0;
 	}
 
-	if(snaky_generate_attrib_map(attribs, &map))
+	if(snaky_generate_attrib_map(context, attribs, &map))
 	{
 		// go through map and remove each individual entry
 		for(size_t i = 0; i < map.size; ++i)
@@ -2156,7 +2177,7 @@ int snaky_remove_attribs_buf(char *str, const char *attribs)
 			const char *name = map.keys[i];
 
 			// remove it
-			if(!snaky_remove_attrib_buf(str, name))
+			if(!snaky_remove_attrib_buf(context, str, name))
 			{
 				dynmaps_free_strkeyval(&map);
 				return 0;
@@ -2167,16 +2188,19 @@ int snaky_remove_attribs_buf(char *str, const char *attribs)
 		return 1;
 	}
 
-	vl_log(VL_ERROR, "Failed to remove attributes: original string: '%s', target attributes string: '%s'!\n", str, attribs);
+	vl_log(context->logger, VL_ERROR, "Failed to remove attributes: original string: '%s', target attributes string: '%s'!\n", str, attribs);
 	return 0;
 }
-int snaky_remove_attribs_str(snaky_string *str, const char *attribs)
+int snaky_remove_attribs_str(snaky_context *context, snaky_string *str, const char *attribs)
 {
-	return snaky_remove_attribs_buf(str->data, attribs);
+	return snaky_remove_attribs_buf(context, str->data, attribs);
 }
 
-static int set_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, const char *attrib_name, const char *new_attrib_value)
+static int set_attrib(snaky_context *context, snaky_string *sbuffer, char *buffer, size_t buffer_size, const char *attrib_name, const char *new_attrib_value)
 {
+	if(!context || !context->logger)
+		return 0;
+
 	size_t str_len = sbuffer ? sbuffer->len : strlen(buffer);
 
 	if(str_len == 0)
@@ -2188,7 +2212,7 @@ static int set_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 	// see if the attrib to modify exists in the attribute string
 	snaky_attrib_info info = {0};
 	char attrib_value[SNAKY_BUF_SIZE];
-	if(snaky_read_target_attrib_buf(sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, attrib_value, sizeof(attrib_value), &info))
+	if(snaky_read_target_attrib_buf(context, sbuffer ? sbuffer->data : buffer, sbuffer ? sbuffer->data : buffer, attrib_name, attrib_value, sizeof(attrib_value), &info))
 	{
 		edit_pos = (char*) info.value_start_pos;
 		curr_len = strlen(attrib_value);
@@ -2206,7 +2230,7 @@ static int set_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 				new_attrib_value = "ON";
 			else
 			{
-				vl_log(VL_ERROR, "The 'OPPOSITE' attrib value can only be used on boolean attributes!\n");
+				vl_log(context->logger, VL_ERROR, "The 'OPPOSITE' attrib value can only be used on boolean attributes!\n");
 				return 0;
 			}
 		}
@@ -2222,7 +2246,7 @@ static int set_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 			if(sbuffer)
 			{
 				// increase snaky_string size by (new_len - curr_len)
-				if(new_total_len + 1 >= sbuffer->size && !snaky_realloc_str(sbuffer, sbuffer->size + (new_len - curr_len)))
+				if(new_total_len + 1 >= sbuffer->size && !snaky_realloc_str(context, sbuffer, sbuffer->size + (new_len - curr_len)))
 					return 0;
 			}
 			else if(buffer && buffer_size > 0)
@@ -2241,19 +2265,22 @@ static int set_attrib(snaky_string *sbuffer, char *buffer, size_t buffer_size, c
 		return 1;
 	}
 
-	vl_log(VL_ERROR, "Failed to find the attribute '%s', cannot set it!\n", attrib_name);
+	vl_log(context->logger, VL_ERROR, "Failed to find the attribute '%s', cannot set it!\n", attrib_name);
 	return 0;
 }
-int snaky_set_attrib_buf(char *buffer, size_t buffer_size, const char *attrib_name, const char *new_attrib_value)
+int snaky_set_attrib_buf(snaky_context *context, char *buffer, size_t buffer_size, const char *attrib_name, const char *new_attrib_value)
 {
-	return set_attrib(NULL, buffer, buffer_size, attrib_name, new_attrib_value);
+	return set_attrib(context, NULL, buffer, buffer_size, attrib_name, new_attrib_value);
 }
-int snaky_set_attrib_str(snaky_string *str, const char *attrib_name, const char *new_attrib_value)
+int snaky_set_attrib_str(snaky_context *context, snaky_string *str, const char *attrib_name, const char *new_attrib_value)
 {
-	return set_attrib(str, NULL, 0, attrib_name, new_attrib_value);
+	return set_attrib(context, str, NULL, 0, attrib_name, new_attrib_value);
 }
-static int set_attribs(snaky_string *sbuffer, char *buffer, size_t buffer_size, const char *attribs)
+static int set_attribs(snaky_context *context, snaky_string *sbuffer, char *buffer, size_t buffer_size, const char *attribs)
 {
+	if(!context || !context->logger)
+		return 0;
+
 	size_t str_len = sbuffer ? sbuffer->len : strlen(buffer);
 
 	if(str_len == 0)
@@ -2263,18 +2290,18 @@ static int set_attribs(snaky_string *sbuffer, char *buffer, size_t buffer_size, 
 	dynmaps_init(&map);
 	if(map.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Failed to allocate memory for snaky_attrib_map!\n");
+		vl_log(context->logger, VL_ERROR, "Failed to allocate memory for snaky_attrib_map!\n");
 		return 0;
 	}
 
-	if(snaky_generate_attrib_map(attribs, &map))
+	if(snaky_generate_attrib_map(context, attribs, &map))
 	{
 		for(size_t i = 0; i < map.size; ++i)
 		{
 			const char *name = map.keys[i];
 			const char *val = map.values[i];
 
-			if(!set_attrib(sbuffer, buffer, buffer_size, name, val))
+			if(!set_attrib(context, sbuffer, buffer, buffer_size, name, val))
 			{
 				dynmaps_free_strkeyval(&map);
 				return 0;
@@ -2285,19 +2312,19 @@ static int set_attribs(snaky_string *sbuffer, char *buffer, size_t buffer_size, 
 		return 1;
 	}
 
-	vl_log(VL_ERROR, "Failed to set attributes: original string: '%s', target attributes string: '%s'!\n", sbuffer ? sbuffer->data : buffer, attribs);
+	vl_log(context->logger, VL_ERROR, "Failed to set attributes: original string: '%s', target attributes string: '%s'!\n", sbuffer ? sbuffer->data : buffer, attribs);
 	return 0;
 }
-int snaky_set_attribs_buf(char *str, size_t buffer_size, const char *attribs)
+int snaky_set_attribs_buf(snaky_context *context, char *str, size_t buffer_size, const char *attribs)
 {
-	return set_attribs(NULL, str, buffer_size, attribs);
+	return set_attribs(context, NULL, str, buffer_size, attribs);
 }
-int snaky_set_attribs_str(snaky_string *str, const char *attribs)
+int snaky_set_attribs_str(snaky_context *context, snaky_string *str, const char *attribs)
 {
-	return set_attribs(str, NULL, 0, attribs);
+	return set_attribs(context, str, NULL, 0, attribs);
 }
 
-size_t snaky_count_attribs(const char *str)
+size_t snaky_count_attribs(snaky_context *context, const char *str)
 {
 	if(!str || strlen(str) == 0)
 		return 0;
@@ -2307,16 +2334,16 @@ size_t snaky_count_attribs(const char *str)
 	if(map.alloc_failure)
 		return 0;
 
-	snaky_generate_attrib_map(str, &map);
+	snaky_generate_attrib_map(context, str, &map);
 	size_t count = map.size;
 	dynmaps_free_strkeyval(&map);
 
 	return count;
 }
 
-void snaky_goto_attrib(const char *str, const char *attrib_name, const char **out_attrib_pos, snaky_goto_pos pos)
+void snaky_goto_attrib(snaky_context *context, const char *str, const char *attrib_name, const char **out_attrib_pos, snaky_goto_pos pos)
 {
-	if(!out_attrib_pos)
+	if(!context || !context->logger || !out_attrib_pos)
 		return;
 
 	*out_attrib_pos = NULL;
@@ -2330,7 +2357,7 @@ void snaky_goto_attrib(const char *str, const char *attrib_name, const char **ou
 
 	// parse the target attribute:
 	snaky_attrib_info info = {0};
-	if(snaky_read_target_attrib_buf(origin, str, attrib_name, NULL, 0, &info))
+	if(snaky_read_target_attrib_buf(context, origin, str, attrib_name, NULL, 0, &info))
 	{
 		switch(pos)
 		{
@@ -2353,21 +2380,21 @@ void snaky_goto_attrib(const char *str, const char *attrib_name, const char **ou
 				// make sure string wasn't terminated
 				if(!*str)
 				{
-					vl_log(VL_ERROR, "Cannot goto attribute '%s' because the string was terminated: '%s'!\n", attrib_name, origin);
+					vl_log(context->logger, VL_ERROR, "Cannot goto attribute '%s' because the string was terminated: '%s'!\n", attrib_name, origin);
 					return;
 				}
 				break;
 			default:
-				vl_log(VL_ERROR, "Unknown snaky_goto_pos in snaky_goto_attrib(...): %d!\n", pos);
+				vl_log(context->logger, VL_ERROR, "Unknown snaky_goto_pos in snaky_goto_attrib(...): %d!\n", pos);
 				break;
 		}
 		*out_attrib_pos = str;
 		return;
 	}
 }
-void snaky_goto_label(const char *str, const char *label_name, const char **out_pos)
+void snaky_goto_label(snaky_context *context, const char *str, const char *label_name, const char **out_pos)
 {
-	if(!out_pos)
+	if(!context || !context->logger || !out_pos)
 		return;
 
 	*out_pos = NULL;
@@ -2406,7 +2433,7 @@ void snaky_goto_label(const char *str, const char *label_name, const char **out_
 						// see if a valid char exists there
 						if(!*str)
 						{
-							vl_log(VL_ERROR, "No valid characters found after label: '%s'!\n", label_origin);
+							vl_log(context->logger, VL_ERROR, "No valid characters found after label: '%s'!\n", label_origin);
 						}
 
 						// now return the pos
@@ -2422,20 +2449,20 @@ void snaky_goto_label(const char *str, const char *label_name, const char **out_
 		str++;
 	}
 
-	vl_log(VL_ERROR, "No label with this name '%s' found!\n", label_name);
+	vl_log(context->logger, VL_ERROR, "No label with this name '%s' found!\n", label_name);
 }
 
-int snaky_generate_attrib_map(const char *str, snaky_attrib_map *map)
+int snaky_generate_attrib_map(snaky_context *context, const char *str, snaky_attrib_map *map)
 {
-	if(!str || strlen(str) == 0 || !map || !map->keys || !map->values)
+	if(!context || !context->logger || !str || strlen(str) == 0 || !map || !map->keys || !map->values)
 		return 0;
 
 	snaky_string name = {0};
-	if(!snaky_prepare_str(&name, SNAKY_BUF_SIZE))
+	if(!snaky_prepare_str(context, &name, SNAKY_BUF_SIZE))
 		return 0;
 
 	snaky_string value = {0};
-	if(!snaky_prepare_str(&value, SNAKY_BUF_SIZE))
+	if(!snaky_prepare_str(context, &value, SNAKY_BUF_SIZE))
 	{
 		snaky_free_str(&name);
 		return 0;
@@ -2443,7 +2470,7 @@ int snaky_generate_attrib_map(const char *str, snaky_attrib_map *map)
 
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
-	while(info.next_attrib_pos && *info.next_attrib_pos && snaky_read_attrib_str(str, info.next_attrib_pos, &name, &value, &info))
+	while(info.next_attrib_pos && *info.next_attrib_pos && snaky_read_attrib_str(context, str, info.next_attrib_pos, &name, &value, &info))
 	{
 		if(!info.next_attrib_pos || !*info.next_attrib_pos)
 		{
@@ -2469,23 +2496,23 @@ int snaky_generate_attrib_map(const char *str, snaky_attrib_map *map)
 
 	if(map->size == 0)
 	{
-		vl_log(VL_WARNING, "No attribute entries found in string: '%s'!\n", str);
+		vl_log(context->logger, VL_WARNING, "No attribute entries found in string: '%s'!\n", str);
 		return 0;
 	}
 
 	return 1;
 }
-int snaky_generate_attrib_list(const char *str, snaky_attrib_list *list)
+int snaky_generate_attrib_list(snaky_context *context, const char *str, snaky_attrib_list *list)
 {
-	if(!str || strlen(str) == 0 || !list || !list->data)
+	if(!context || !context->logger || !str || strlen(str) == 0 || !list || !list->data)
 		return 0;
 
 	snaky_string name = {0};
-	if(!snaky_prepare_str(&name, SNAKY_BUF_SIZE))
+	if(!snaky_prepare_str(context, &name, SNAKY_BUF_SIZE))
 		return 0;
 
 	snaky_string value = {0};
-	if(!snaky_prepare_str(&value, SNAKY_BUF_SIZE))
+	if(!snaky_prepare_str(context, &value, SNAKY_BUF_SIZE))
 	{
 		snaky_free_str(&name);
 		return 0;
@@ -2493,16 +2520,16 @@ int snaky_generate_attrib_list(const char *str, snaky_attrib_list *list)
 
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
-	while(info.next_attrib_pos && snaky_read_attrib_str(str, info.next_attrib_pos, &name, &value, &info))
+	while(info.next_attrib_pos && snaky_read_attrib_str(context, str, info.next_attrib_pos, &name, &value, &info))
 	{
 		snaky_attrib_entry entry = {0};
-		if(!snaky_prepare_str(&entry.name, SNAKY_BUF_SIZE))
+		if(!snaky_prepare_str(context, &entry.name, SNAKY_BUF_SIZE))
 		{
 			snaky_free_str(&name);
 			snaky_free_str(&value);
 			return 0;
 		}
-		if(!snaky_prepare_str(&entry.value, SNAKY_BUF_SIZE))
+		if(!snaky_prepare_str(context, &entry.value, SNAKY_BUF_SIZE))
 		{
 			snaky_free_str(&name);
 			snaky_free_str(&value);
@@ -2510,13 +2537,13 @@ int snaky_generate_attrib_list(const char *str, snaky_attrib_list *list)
 			return 0;
 		}
 
-		if(!snaky_strcpy(&entry.name, name.data))
+		if(!snaky_strcpy(context, &entry.name, name.data))
 		{
 			snaky_free_str(&name);
 			snaky_free_str(&value);
 			return 0;
 		}
-		if(!snaky_strcpy(&entry.value, value.data))
+		if(!snaky_strcpy(context, &entry.value, value.data))
 		{
 			snaky_free_str(&name);
 			snaky_free_str(&value);
@@ -2524,7 +2551,7 @@ int snaky_generate_attrib_list(const char *str, snaky_attrib_list *list)
 		}
 
 		entry.data_type = info.data_type;
-		snaky_parse_data_type(info.data_type, entry.data_type_str, sizeof(entry.data_type_str));
+		snaky_parse_data_type(context, info.data_type, entry.data_type_str, sizeof(entry.data_type_str));
 
 		dynas_add(list, entry);
 		if(list->alloc_failure)
@@ -2539,7 +2566,7 @@ int snaky_generate_attrib_list(const char *str, snaky_attrib_list *list)
 
 	if(list->size == 0)
 	{
-		vl_log(VL_WARNING, "No attribute entries found in string: '%s'!\n", str);
+		vl_log(context->logger, VL_WARNING, "No attribute entries found in string: '%s'!\n", str);
 		return 0;
 	}
 
@@ -2629,11 +2656,11 @@ static char get_next_char(const char **str)
 	snaky_skip_whitespace(str, NULL);
 	return *(*str)++;
 }
-static int parse_term(const char*, const char**, float*);
-static int parse_bitwise(const char *origin, const char **str, float *out_result)
+static int parse_term(snaky_context*, const char*, const char**, double*);
+static int parse_bitwise(snaky_context *context, const char *origin, const char **str, double *out_result)
 {
 	// parse the first term
-	if(!parse_term(origin, str, out_result))
+	if(!parse_term(context, origin, str, out_result))
 		return 0;
 
 	while(peek_next_char(str) == '|' || peek_next_char(str) == '&' || peek_next_char(str) == '^' ||
@@ -2652,8 +2679,8 @@ static int parse_bitwise(const char *origin, const char **str, float *out_result
 			get_next_char(str);
 
 		// parse the second term
-		float next_val = 0.0f;
-		if(!parse_term(origin, str, &next_val))
+		double next_val = 0.0;
+		if(!parse_term(context, origin, str, &next_val))
 			return 0;
 
 		int fi = (int) *out_result;
@@ -2691,10 +2718,10 @@ static int parse_bitwise(const char *origin, const char **str, float *out_result
    term,
    factor
 */
-static int parse_expression(const char *origin, const char **str, float *out_result)
+static int parse_expression(snaky_context *context, const char *origin, const char **str, double *out_result)
 {
 	// move one level up in precedence (then parse_bitwise(...) moves up another level, and so on)
-	if(!parse_bitwise(origin, str, out_result))
+	if(!parse_bitwise(context, origin, str, out_result))
 		return 0;
 
 	// after parsing the first term, check for lowest precedence operators like + and -
@@ -2703,8 +2730,8 @@ static int parse_expression(const char *origin, const char **str, float *out_res
 		char op = get_next_char(str);
 
 		// parse second term and calculate result
-		float next_val = 0.0f;
-		if(!parse_bitwise(origin, str, &next_val))
+		double next_val = 0.0;
+		if(!parse_bitwise(context, origin, str, &next_val))
 			return 0;
 
 		if(op == '+')
@@ -2715,7 +2742,7 @@ static int parse_expression(const char *origin, const char **str, float *out_res
 
 	return 1;
 }
-static int parse_factor(const char *origin, const char **str, float *out_result)
+static int parse_factor(snaky_context *context, const char *origin, const char **str, double *out_result)
 {
 	// skip any strings and whitespace
 	if(is_string(*str))
@@ -2730,7 +2757,7 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 	{
 		char next = get_next_char(str);
 
-		if(!parse_expression(origin, str, out_result))
+		if(!parse_expression(context, origin, str, out_result))
 			return 0;
 
 		if(peek_next_char(str) == EXPR_CLOSING)
@@ -2746,11 +2773,11 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 	if(isdigit(c) || c == '-' || c == '.')
 	{
 		char *end = NULL;
-		float f = strtof(*str, &end);
+		double v = strtod(*str, &end);
 		if(end == *str)
 			return 0;
 		*str = end;
-		*out_result = f;
+		*out_result = v;
 		return 1;
 	}
 
@@ -2769,9 +2796,11 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 			// the first character cannot be a digit
 			if(i == 0 && isdigit(**str))
 			{
-				vl_log(VL_ERROR, "The first character in a function or attribute cannot be a digit!\n");
+				vl_log(context->logger, VL_ERROR, "The first character in a function or attribute cannot be a digit!\n");
 				return 0;
 			}
+
+			// TODO review this logic and make sure it's doing what's intended:
 
 			// stop searching for just letters when an array index starts
 			if(**str == ARR_OPENING)
@@ -2781,7 +2810,8 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 			if(**str == ARR_CLOSING)
 				checking_only_alpha = true;
 
-			if(checking_only_alpha && !isalpha(**str))
+			// allow underscores through:
+			if(checking_only_alpha && (!isalpha(**str) && **str != '_'))
 				break;
 
 			attrib_name[i++] = *(*str)++;
@@ -2794,62 +2824,65 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 		// try to parse as a target attribute:
 		snaky_attrib_info info = {0};
 		char attrib[SNAKY_BUF_SIZE];
-		if(snaky_read_target_attrib_buf(origin, origin, attrib_name, attrib, sizeof(attrib), &info))
+		if(snaky_read_target_attrib_buf(context, origin, origin, attrib_name, attrib, sizeof(attrib), &info))
 		{
 			// if the attrib is an invalid type, no value can be parsed
 			if(info.data_type == SNAKY_ARRAY)
 			{
-				vl_log(VL_ERROR, "The parsed attribute '%s' is an array, cannot parse a value!\n", attrib_name);
+				vl_log(context->logger, VL_ERROR, "The parsed attribute '%s' is an array, cannot parse a value!\n", attrib_name);
 				return 0;
 			}
 			else if(info.data_type == SNAKY_STRING)
 			{
-				vl_log(VL_ERROR, "The parsed attribute '%s' is a string, cannot parse a value!\n", attrib_name);
+				vl_log(context->logger, VL_ERROR, "The parsed attribute '%s' is a string, cannot parse a value!\n", attrib_name);
 				return 0;
 			}
 			else if(info.data_type == SNAKY_OBJECT)
 			{
-				vl_log(VL_ERROR, "The parsed attribute '%s' is an object (nested attribute string), cannot parse a value!\n", attrib_name);
+				vl_log(context->logger, VL_ERROR, "The parsed attribute '%s' is an object (nested attribute string), cannot parse a value!\n", attrib_name);
 				return 0;
 			}
 
-			float f = 0.0f;
-			int success = snaky_parse_value(origin, attrib, SNAKY_FLOAT, &f);
+			double v = 0.0f;
+			int success = snaky_parse_value(context, origin, attrib, SNAKY_DOUBLE, &v);
 			if(success)
-				return f;
+			{
+				*out_result = v;
+				return 1;
+			}
 		}
 
 		// parse all matching constants:
-		for(size_t i = 0; i < constants.size; ++i)
+		for(size_t i = 0; i < context->constants.size; ++i)
 		{
-			if(strcmp(attrib_name, constants.keys[i]) == 0)
+			if(strcmp(attrib_name, context->constants.keys[i]) == 0)
 			{
-				*out_result = constants.values[i];
+				*out_result = context->constants.values[i];
 				return 1;
 			}
 		}
 
 		// parse all matching eval functions:
-		for(size_t i = 0; i < eval_functions.size; ++i)
+		for(size_t i = 0; i < context->eval_functions.size; ++i)
 		{
-			if(strcmp(attrib_name, eval_functions.keys[i]) == 0)
+			if(strcmp(attrib_name, context->eval_functions.keys[i]) == 0)
 			{
 				if(peek_next_char(str) == EXPR_OPENING)
 				{
 					char next = get_next_char(str);
 
-					if(!parse_expression(origin, str, out_result))
+					if(!parse_expression(context, origin, str, out_result))
 						return 0;
 
 					if(peek_next_char(str) == EXPR_CLOSING)
 					{
 						get_next_char(str);
-						*out_result = eval_functions.values[i](*out_result);
+						*out_result = context->eval_functions.values[i](*out_result);
 						return 1;
 					}
 					else
 					{
-						vl_log(VL_ERROR, "Expected ')' after evaluation function: '%s'!\n", eval_functions.keys[i]);
+						vl_log(context->logger, VL_ERROR, "Expected ')' after evaluation function: '%s'!\n", context->eval_functions.keys[i]);
 						return 0.0f;
 					}
 				}
@@ -2857,9 +2890,9 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 		}
 
 		// parse all matching functions:
-		for(size_t i = 0; i < functions.size; ++i)
+		for(size_t i = 0; i < context->functions.size; ++i)
 		{
-			if(strcmp(attrib_name, functions.keys[i]) == 0)
+			if(strcmp(attrib_name, context->functions.keys[i]) == 0)
 			{
 				if(peek_next_char(str) == EXPR_OPENING)
 				{
@@ -2878,7 +2911,7 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 					const char *end_paren = find_end_of_group(start_paren, EXPR_OPENING, EXPR_CLOSING);
 					if(!end_paren)
 					{
-						vl_log(VL_ERROR, "Expected matching ')' in string: '%s'!\n", start_paren);
+						vl_log(context->logger, VL_ERROR, "Expected matching ')' in string: '%s'!\n", start_paren);
 						return 0;
 					}
 
@@ -2893,7 +2926,7 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 						{
 							if(num_args >= SNAKY_MAX_ARGS)
 							{
-								vl_log(VL_WARNING, "Max number of arguments reached for function call: '%s', number of arguments: %zu!\n", functions.keys[i], num_args);
+								vl_log(context->logger, VL_WARNING, "Max number of arguments reached for function call: '%s', number of arguments: %zu!\n", context->functions.keys[i], num_args);
 								break;
 							}
 
@@ -2927,12 +2960,12 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 						get_next_char(str);
 
 						// parse func data
-						function func_data = functions.values[i];
+						snaky_func func_data = context->functions.values[i];
 
 						// make sure args match:
 						if(num_args != func_data.num_args)
 						{
-							vl_log(VL_ERROR, "The function '%s' expects %zu arguments but received %zu!\n", functions.keys[i], func_data.num_args, num_args);
+							vl_log(context->logger, VL_ERROR, "The function '%s' expects %zu arguments but received %zu!\n", context->functions.keys[i], func_data.num_args, num_args);
 							return 0;
 						}
 
@@ -2943,13 +2976,13 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 						for(size_t i = 0; i < num_args; ++i)
 							fn_args_ptr[i] = fn_args[i];
 
-						// now create a duplicate array holding floats instead of strings
-						float floats[num_args];
+						// now create a duplicate array holding doubles instead of strings
+						double doubles[num_args];
 						for(size_t i = 0; i < num_args; ++i)
 						{
-							if(!parse_expression(origin, &fn_args_ptr[i], &floats[i]))
+							if(!parse_expression(context, origin, &fn_args_ptr[i], &doubles[i]))
 							{
-								vl_log(VL_ERROR, "Failed to parse value in string: '%s'!\n", fn_args_ptr[i]);
+								vl_log(context->logger, VL_ERROR, "Failed to parse value in string: '%s'!\n", fn_args_ptr[i]);
 								return 0;
 							}
 						}
@@ -2958,37 +2991,42 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 						{
 							case SNAKY_CHAR:
 							{
-								char (*fn_ptr) (float*, size_t) = func_data.fn_ptr;
-								return fn_ptr(floats, num_args);
+								char (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
+								return fn_ptr(doubles, num_args);
 							}
 							case SNAKY_BOOL:
 							{
-								bool (*fn_ptr) (float*, size_t) = func_data.fn_ptr;
-								return fn_ptr(floats, num_args);
+								bool (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
+								return fn_ptr(doubles, num_args);
 							}
 							case SNAKY_INT:
 							{
-								int (*fn_ptr) (float*, size_t) = func_data.fn_ptr;
-								return fn_ptr(floats, num_args);
+								int (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
+								return fn_ptr(doubles, num_args);
+							}
+							case SNAKY_UINT:
+							{
+								unsigned int (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
+								return fn_ptr(doubles, num_args);
 							}
 							case SNAKY_FLOAT:
 							{
-								float (*fn_ptr) (float*, size_t) = func_data.fn_ptr;
-								return fn_ptr(floats, num_args);
+								float (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
+								return fn_ptr(doubles, num_args);
 							}
 							case SNAKY_DOUBLE:
 							{
-								double (*fn_ptr) (float*, size_t) = func_data.fn_ptr;
-								return fn_ptr(floats, num_args);
+								double (*fn_ptr) (double*, size_t) = func_data.fn_ptr;
+								return fn_ptr(doubles, num_args);
 							}
 							default:
-								vl_log(VL_ERROR, "Invalid return type of function: %d!\n", func_data.return_type);
+								vl_log(context->logger, VL_ERROR, "Invalid return type of function: %d!\n", func_data.return_type);
 								return 0;
 						}
 					}
 					else
 					{
-						vl_log(VL_ERROR, "Expected ')' after function: '%s'!\n", functions.keys[i]);
+						vl_log(context->logger, VL_ERROR, "Expected ')' after function: '%s'!\n", context->functions.keys[i]);
 						return 0.0f;
 					}
 				}
@@ -2998,9 +3036,9 @@ static int parse_factor(const char *origin, const char **str, float *out_result)
 
 	return 0;
 }
-static int parse_term(const char *origin, const char **str, float *out_result)
+static int parse_term(snaky_context *context, const char *origin, const char **str, double *out_result)
 {
-	if(!parse_factor(origin, str, out_result))
+	if(!parse_factor(context, origin, str, out_result))
 		return 0;
 
 	while(peek_next_char(str) == '*' || peek_next_char(str) == '/' || peek_next_char(str) == '%')
@@ -3008,8 +3046,8 @@ static int parse_term(const char *origin, const char **str, float *out_result)
 		char op = get_next_char(str);
 
 		// parse the second factor
-		float next_val = 0.0f;
-		if(!parse_factor(origin, str, &next_val))
+		double next_val = 0.0;
+		if(!parse_factor(context, origin, str, &next_val))
 			return 0;
 
 		if(op == '*')
@@ -3018,7 +3056,7 @@ static int parse_term(const char *origin, const char **str, float *out_result)
 		{
 			if(next_val == 0)
 			{
-				vl_log(VL_WARNING, "Dividing by 0 is undefined. Returning 0.0f.\n");
+				vl_log(context->logger, VL_WARNING, "Dividing by 0 is undefined. Returning 0.0f.\n");
 				return 0.0f;
 			}
 			*out_result /= next_val;
@@ -3033,20 +3071,20 @@ static int parse_term(const char *origin, const char **str, float *out_result)
 
 	return 1;
 }
-int snaky_parse_int(const char *origin, const char *str, int *out_value)
+int snaky_parse_int(snaky_context *context, const char *origin, const char *str, int *out_value)
 {
-	if(!str || strlen(str) == 0)
+	if(!context || !context->logger || !str || strlen(str) == 0)
 		return 0;
 
 	// default to 0
 	if(out_value)
 		*out_value = 0;
 
-	float ff = 0.0f;
-	if(parse_expression(origin, &str, &ff))
+	double v = 0.0f;
+	if(parse_expression(context, origin, &str, &v))
 	{
 		if(out_value)
-			*out_value = ff;
+			*out_value = v;
 		return 1;
 	}
 
@@ -3061,48 +3099,78 @@ int snaky_parse_int(const char *origin, const char *str, int *out_value)
 
 	return 0;
 }
-int snaky_parse_float(const char *origin, const char *str, float *out_value)
+int snaky_parse_uint(snaky_context *context, const char *origin, const char *str, unsigned int *out_value)
 {
-	if(!str || strlen(str) == 0)
-		return 0;
-
-	// default to 0
-	if(out_value)
-		*out_value = 0.0f;
-
-	float ff = 0.0f;
-	if(parse_expression(origin, &str, &ff))
-	{
-		if(out_value)
-			*out_value = ff;
-		return 1;
-	}
-
-	char *endptr = NULL;
-	ff = strtof(str, &endptr);
-	if(endptr != str)
-	{
-		if(out_value)
-			*out_value = ff;
-		return 1;
-	}
-
-	return 0;
-}
-int snaky_parse_double(const char *origin, const char *str, double *out_value)
-{
-	if(!str || strlen(str) == 0)
+	if(!context || !context->logger || !str || strlen(str) == 0)
 		return 0;
 
 	// default to 0
 	if(out_value)
 		*out_value = 0;
 
-	float ff = 0.0f;
-	if(parse_expression(origin, &str, &ff))
+	double v = 0.0f;
+	if(parse_expression(context, origin, &str, &v))
+	{
+		// assigning 'ff' to the unsigned int should auto-wrap the value if necessary
+		if(out_value)
+			*out_value = v;
+		return 1;
+	}
+
+	char *endptr = NULL;
+	unsigned int ui = strtoul(str, &endptr, 10);
+	if(endptr != str)
+	{
+		// unsigned ints auto-wrap so no need to check value
+		if(out_value)
+			*out_value = ui;
+		return 1;
+	}
+
+	return 0;
+}
+int snaky_parse_float(snaky_context *context, const char *origin, const char *str, float *out_value)
+{
+	if(!context || !context->logger || !str || strlen(str) == 0)
+		return 0;
+
+	// default to 0
+	if(out_value)
+		*out_value = 0.0f;
+
+	double v = 0.0f;
+	if(parse_expression(context, origin, &str, &v))
 	{
 		if(out_value)
-			*out_value = (double) ff;
+			*out_value = v;
+		return 1;
+	}
+
+	char *endptr = NULL;
+	v = strtod(str, &endptr);
+	if(endptr != str)
+	{
+		if(out_value)
+			*out_value = v;
+		return 1;
+	}
+
+	return 0;
+}
+int snaky_parse_double(snaky_context *context, const char *origin, const char *str, double *out_value)
+{
+	if(!context || !context->logger || !str || strlen(str) == 0)
+		return 0;
+
+	// default to 0
+	if(out_value)
+		*out_value = 0;
+
+	double v = 0.0f;
+	if(parse_expression(context, origin, &str, &v))
+	{
+		if(out_value)
+			*out_value = v;
 		return 1;
 	}
 
@@ -3117,8 +3185,11 @@ int snaky_parse_double(const char *origin, const char *str, double *out_value)
 
 	return 0;
 }
-int snaky_parse_value(const char *origin, const char *str, snaky_data_type target_type, void *out_value)
+int snaky_parse_value(snaky_context *context, const char *origin, const char *str, snaky_data_type target_type, void *out_value)
 {
+	if(!context || !context->logger)
+		return 0;
+
 	int success = 0;
 
 	switch(target_type)
@@ -3135,28 +3206,36 @@ int snaky_parse_value(const char *origin, const char *str, snaky_data_type targe
 			break;
 		case SNAKY_INT:
 			int i = 0;
-			if((success = snaky_parse_int(origin, str, &i)) && out_value)
+			if((success = snaky_parse_int(context, origin, str, &i)) && out_value)
 				*((int*) out_value) = i;
+			break;
+		case SNAKY_UINT:
+			unsigned int ui = 0;
+			if((success = snaky_parse_uint(context, origin, str, &ui)) && out_value)
+				*((unsigned int*) out_value) = ui;
 			break;
 		case SNAKY_FLOAT:
 			float f = 0.0f;
-			if((success = snaky_parse_float(origin, str, &f)) && out_value)
+			if((success = snaky_parse_float(context, origin, str, &f)) && out_value)
 				*((float*) out_value) = f;
 			break;
 		case SNAKY_DOUBLE:
 			double d = 0.0;
-			if((success = snaky_parse_double(origin, str, &d)) && out_value)
+			if((success = snaky_parse_double(context, origin, str, &d)) && out_value)
 				*((double*) out_value) = d;
 			break;
 		default:
-			vl_log(VL_ERROR, "Invalid data type in snaky_parse_value(...): %d\n", target_type);
+			vl_log(context->logger, VL_ERROR, "Invalid data type in snaky_parse_value(...): %d\n", target_type);
 			return 0;
 	}
 
 	return success;
 }
-int snaky_read_target_attrib_value(const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info)
+int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info)
 {
+	if(!context || !context->logger)
+		return 0;
+
 	char target_attrib_buf[SNAKY_BUF_SIZE * 2] = {0};
 	char buf[SNAKY_BUF_SIZE] = {0};
 
@@ -3179,11 +3258,11 @@ int snaky_read_target_attrib_value(const char *origin, const char *start, const 
 			   to do so, a snaky_attrib_info struct needs to be populated so the 'name_pos' field can be read.
 			*/
 			snaky_attrib_info alt_info = {0};
-			snaky_read_target_attrib_buf(origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
+			snaky_read_target_attrib_buf(context, origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
 
-			if(!parse_dimensions(origin, out_info ? out_info->name_pos : alt_info.name_pos, out_info ? out_info->name_len : alt_info.name_len, dimensions, &num_dimensions, out_info))
+			if(!parse_dimensions(context, origin, out_info ? out_info->name_pos : alt_info.name_pos, out_info ? out_info->name_len : alt_info.name_len, dimensions, &num_dimensions, out_info))
 				return 0;
-			if(!get_multidimensional_index(origin, i, dimensions, num_dimensions, result_index, sizeof(result_index), NULL, 0))
+			if(!get_multidimensional_index(context, origin, i, dimensions, num_dimensions, result_index, sizeof(result_index), NULL, 0))
 				return 0;
 
 			// return array length
@@ -3195,7 +3274,7 @@ int snaky_read_target_attrib_value(const char *origin, const char *start, const 
 			query = target_attrib_buf;
 		}
 
-		if(snaky_read_target_attrib_buf(origin, start, query, buf, sizeof(buf), out_info))
+		if(snaky_read_target_attrib_buf(context, origin, start, query, buf, sizeof(buf), out_info))
 		{
 			void *value = ((char*) out_value) + (i * elem_size);
 			int success = 0;
@@ -3211,11 +3290,11 @@ int snaky_read_target_attrib_value(const char *origin, const char *start, const 
 				success = 1;
 			}
 			else
-				success = snaky_parse_value(origin, buf, data_type, value);
+				success = snaky_parse_value(context, origin, buf, data_type, value);
 
 			if(!success)
 			{
-				vl_log(VL_ERROR, "Failed to parse array: '%s'!\n", attrib_name);
+				vl_log(context->logger, VL_ERROR, "Failed to parse value: '%s'!\n", attrib_name);
 				return 0;
 			}
 		}
@@ -3223,7 +3302,7 @@ int snaky_read_target_attrib_value(const char *origin, const char *start, const 
 
 	return 1;
 }
-int snaky_parse_data_type(snaky_data_type data_type, char *buffer, size_t buffer_size)
+int snaky_parse_data_type(snaky_context *context, snaky_data_type data_type, char *buffer, size_t buffer_size)
 {
 	if(!buffer || buffer_size == 0)
 		return 0;
@@ -3238,6 +3317,9 @@ int snaky_parse_data_type(snaky_data_type data_type, char *buffer, size_t buffer
 			break;
 		case SNAKY_INT:
 			snprintf(buffer, buffer_size, "int");
+			break;
+		case SNAKY_UINT:
+			snprintf(buffer, buffer_size, "uint");
 			break;
 		case SNAKY_FLOAT:
 			snprintf(buffer, buffer_size, "float");
@@ -3255,7 +3337,7 @@ int snaky_parse_data_type(snaky_data_type data_type, char *buffer, size_t buffer
 			snprintf(buffer, buffer_size, "obj");
 			break;
 		default:
-			vl_log(VL_ERROR, "Unknown data type: %d!\n", data_type);
+			vl_log(context->logger, VL_ERROR, "Unknown data type: %d!\n", data_type);
 			snprintf(buffer, buffer_size, SNAKY_UNDEF);
 			return 0;
 	}
@@ -3263,9 +3345,9 @@ int snaky_parse_data_type(snaky_data_type data_type, char *buffer, size_t buffer
 	return 1;
 }
 
-int snaky_read_object(const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
+int snaky_read_object(snaky_context *context, const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
 {
-	if(!origin || strlen(origin) == 0 || !start || strlen(start) == 0 || !target_struct || !fields || num_fields == 0)
+	if(!context || !context->logger || !origin || strlen(origin) == 0 || !start || strlen(start) == 0 || !target_struct || !fields || num_fields == 0)
 		return 0;
 
 	char target_attrib_buf[SNAKY_BUF_SIZE * 2] = {0};
@@ -3278,7 +3360,7 @@ int snaky_read_object(const char *origin, const char *start, void *target_struct
 
 		if(field->size == 0)
 		{
-			vl_log(VL_ERROR, "The 'size' value on a snaky_obj_field struct cannot be 0!\n");
+			vl_log(context->logger, VL_ERROR, "The 'size' value on a snaky_obj_field struct cannot be 0!\n");
 			return 0;
 		}
 
@@ -3286,7 +3368,7 @@ int snaky_read_object(const char *origin, const char *start, void *target_struct
 		if(field->count == 0)
 			field->count = 1;
 
-		if(!snaky_read_target_attrib_value(origin, start, field->name, field->data_type, target_struct + field->offset, field->count, field->size, out_info))
+		if(!snaky_parse_target_attrib_value(context, origin, start, field->name, field->data_type, target_struct + field->offset, field->count, field->size, out_info))
 			return 0;
 	}
 
@@ -3304,15 +3386,15 @@ bool snaky_file_exists(const char *file_path)
 
 	return e;
 }
-long snaky_get_file_size(const char *file_path)
+long snaky_get_file_size(snaky_context *context, const char *file_path)
 {
-	if(!file_path || strlen(file_path) == 0)
+	if(!context || !context->logger || !file_path || strlen(file_path) == 0)
 		return 0;
 
 	FILE *f = fopen(file_path, "rb");
 	if(!f)
 	{
-		vl_log(VL_ERROR, "Failed to open file at '%s'!\n", file_path);
+		vl_log(context->logger, VL_ERROR, "Failed to open file at '%s'!\n", file_path);
 		return 0;
 	}
 
@@ -3324,15 +3406,15 @@ long snaky_get_file_size(const char *file_path)
 
 	return bytes;
 }
-int snaky_read_file_buf(const char *file_path, char *buffer, size_t buffer_size, snaky_fwrite_mode mode)
+int snaky_read_file_buf(snaky_context *context, const char *file_path, char *buffer, size_t buffer_size, snaky_fwrite_mode mode)
 {
-	if(!file_path || strlen(file_path) == 0 || !buffer || buffer_size == 0)
+	if(!context || !context->logger || !file_path || strlen(file_path) == 0 || !buffer || buffer_size == 0)
 		return 0;
 
 	FILE *f = fopen(file_path, "rb");
 	if(!f)
 	{
-		vl_log(VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
+		vl_log(context->logger, VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
 		return 0;
 	}
 
@@ -3357,16 +3439,16 @@ int snaky_read_file_buf(const char *file_path, char *buffer, size_t buffer_size,
 		dynmaps_init(&map);
 		if(map.alloc_failure)
 		{
-			vl_log(VL_ERROR, "Allocation error!\n");
+			vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 			return 0;
 		}
 
-		if(snaky_read_file_map(file_path, &map, mode))
+		if(snaky_read_file_map(context, file_path, &map, mode))
 		{
 			for(size_t i = 0; i < map.size; ++i)
 			{
 				// set attrib in original buffer
-				if(!snaky_set_attrib_buf(buffer, buffer_size, map.keys[i], map.values[i]))
+				if(!snaky_set_attrib_buf(context, buffer, buffer_size, map.keys[i], map.values[i]))
 				{
 					dynmaps_free_strkeyval(&map);
 					goto snaky_read_file_err;
@@ -3387,16 +3469,16 @@ int snaky_read_file_buf(const char *file_path, char *buffer, size_t buffer_size,
 		dynmaps_init(&map);
 		if(map.alloc_failure)
 		{
-			vl_log(VL_ERROR, "Allocation error!\n");
+			vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 			return 0;
 		}
 
-		if(snaky_read_file_map(file_path, &map, mode))
+		if(snaky_read_file_map(context, file_path, &map, mode))
 		{
 			for(size_t i = 0; i < map.size; ++i)
 			{
 				// set attrib in original buffer
-				if(!snaky_set_attrib_buf(buffer, buffer_size, map.keys[i], map.values[i]))
+				if(!snaky_set_attrib_buf(context, buffer, buffer_size, map.keys[i], map.values[i]))
 				{
 					dynmaps_free_strkeyval(&map);
 					goto snaky_read_file_err;
@@ -3416,24 +3498,24 @@ int snaky_read_file_buf(const char *file_path, char *buffer, size_t buffer_size,
 	goto snaky_read_file_success;
 
 	snaky_read_file_err:
-	vl_log(VL_ERROR, "Failed to read attribute data from file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_ERROR, "Failed to read attribute data from file: '%s'!\n", file_path);
 	fclose(f);
 	return 0;
 
 	snaky_read_file_success:
-	vl_log(VL_SUCCESS, "Attribute data read from file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_SUCCESS, "Attribute data read from file: '%s'!\n", file_path);
 	fclose(f);
 	return 1;
 }
-int snaky_read_file_str(const char *file_path, snaky_string *str, snaky_fwrite_mode mode)
+int snaky_read_file_str(snaky_context *context, const char *file_path, snaky_string *str, snaky_fwrite_mode mode)
 {
-	if(!file_path || !str || !str->data)
+	if(!context || !context->logger || !file_path || !str || !str->data)
 		return 0;
 
 	FILE *f = fopen(file_path, "rb");
 	if(!f)
 	{
-		vl_log(VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
+		vl_log(context->logger, VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
 		return 0;
 	}
 
@@ -3446,11 +3528,11 @@ int snaky_read_file_str(const char *file_path, snaky_string *str, snaky_fwrite_m
 			total_size += strlen(read);
 
 			// use strlen(read) * 2 to decrease number of reallocations
-			if(total_size + 1 >= str->size && !snaky_realloc_str(str, str->size + (strlen(read) * 2)))
+			if(total_size + 1 >= str->size && !snaky_realloc_str(context, str, str->size + (strlen(read) * 2)))
 				return 0;
 
 			// append contents to string
-			snaky_strcat(str, read);
+			snaky_strcat(context, str, read);
 		}
 	}
 	else if(mode == SNAKY_FWRITE_BINARY)
@@ -3459,16 +3541,16 @@ int snaky_read_file_str(const char *file_path, snaky_string *str, snaky_fwrite_m
 		dynmaps_init(&map);
 		if(map.alloc_failure)
 		{
-			vl_log(VL_ERROR, "Allocation error!\n");
+			vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 			return 0;
 		}
 
-		if(snaky_read_file_map(file_path, &map, mode))
+		if(snaky_read_file_map(context, file_path, &map, mode))
 		{
 			for(size_t i = 0; i < map.size; ++i)
 			{
 				// set attrib in original buffer
-				if(!snaky_set_attrib_buf(str->data, str->size, map.keys[i], map.values[i]))
+				if(!snaky_set_attrib_buf(context, str->data, str->size, map.keys[i], map.values[i]))
 				{
 					dynmaps_free_strkeyval(&map);
 					goto snaky_read_file_err;
@@ -3486,16 +3568,16 @@ int snaky_read_file_str(const char *file_path, snaky_string *str, snaky_fwrite_m
 		dynmaps_init(&map);
 		if(map.alloc_failure)
 		{
-			vl_log(VL_ERROR, "Allocation error!\n");
+			vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 			return 0;
 		}
 
-		if(snaky_read_file_map(file_path, &map, mode))
+		if(snaky_read_file_map(context, file_path, &map, mode))
 		{
 			for(size_t i = 0; i < map.size; ++i)
 			{
 				// set attrib in original buffer
-				if(!snaky_set_attrib_buf(str->data, str->size, map.keys[i], map.values[i]))
+				if(!snaky_set_attrib_buf(context, str->data, str->size, map.keys[i], map.values[i]))
 				{
 					dynmaps_free_strkeyval(&map);
 					goto snaky_read_file_err;
@@ -3513,12 +3595,12 @@ int snaky_read_file_str(const char *file_path, snaky_string *str, snaky_fwrite_m
 	goto snaky_read_file_success;
 
 	snaky_read_file_err:
-	vl_log(VL_ERROR, "Failed to read attribute data from file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_ERROR, "Failed to read attribute data from file: '%s'!\n", file_path);
 	fclose(f);
 	return 0;
 
 	snaky_read_file_success:
-	vl_log(VL_SUCCESS, "Attribute data read from file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_SUCCESS, "Attribute data read from file: '%s'!\n", file_path);
 	fclose(f);
 	return 1;	
 }
@@ -3552,15 +3634,15 @@ static void decrypt_str(char *data, size_t len, int key)
 			data[i] = (c - '0' - key + 10) % 10 + '0';
 	}
 }
-int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode)
+int snaky_read_file_map(snaky_context *context, const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode)
 {
-	if(!map || !map->keys || !map->values)
+	if(!context || !context->logger || !map || !map->keys || !map->values)
 		return 0;
 
 	FILE *f = fopen(file_path, "rb");
 	if(!f)
 	{
-		vl_log(VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
+		vl_log(context->logger, VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
 		return 0;
 	}
 
@@ -3575,17 +3657,17 @@ int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwri
 		   and the arg map needs to be collected from that instead
 		*/
 		snaky_string file_contents = {0};
-		if(!snaky_prepare_str(&file_contents, 1024))
+		if(!snaky_prepare_str(context, &file_contents, 1024))
 			goto snaky_read_file_err;
 		// read file contents into a single snaky_string
-		if(!snaky_read_file_str(file_path, &file_contents, mode))
+		if(!snaky_read_file_str(context, file_path, &file_contents, mode))
 		{
 			snaky_free_str(&file_contents);
 			goto snaky_read_file_err;
 		}
 
 		// collect attrib map from that string
-		int success = snaky_generate_attrib_map(file_contents.data, map);
+		int success = snaky_generate_attrib_map(context, file_contents.data, map);
 
 		// free allocated string buffer
 		snaky_free_str(&file_contents);
@@ -3628,7 +3710,7 @@ int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwri
 			dynmaps_set_strkeyval(map, key, val);
 			if(map->alloc_failure)
 			{
-				vl_log(VL_ERROR, "Allocation error!\n");
+				vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 				return 0;
 			}
 		}
@@ -3653,7 +3735,7 @@ int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwri
 
 			key[key_len] = '\0';
 
-			decrypt_str(key, key_len, encrypt_key);
+			decrypt_str(key, key_len, context->encrypt_key);
 
 			size_t val_len = 0;
 			if(fread(&val_len, sizeof(size_t), 1, f) != 1)
@@ -3665,12 +3747,12 @@ int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwri
 
 			val[val_len] = '\0';
 
-			decrypt_str(val, val_len, encrypt_key);
+			decrypt_str(val, val_len, context->encrypt_key);
 
 			dynmaps_set_strkeyval(map, key, val);
 			if(map->alloc_failure)
 			{
-				vl_log(VL_ERROR, "Allocation error!\n");
+				vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 				return 0;
 			}
 		}
@@ -3682,24 +3764,24 @@ int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwri
 	goto snaky_read_file_success;
 
 	snaky_read_file_err:
-	vl_log(VL_ERROR, "Failed to read attribute map from file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_ERROR, "Failed to read attribute map from file: '%s'!\n", file_path);
 	fclose(f);
 	return 0;
 
 	snaky_read_file_success:
-	vl_log(VL_SUCCESS, "Attribute map read from file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_SUCCESS, "Attribute map read from file: '%s'!\n", file_path);
 	fclose(f);
 	return 1;
 }
-int snaky_write_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode)
+int snaky_write_file_map(snaky_context *context, const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode)
 {
-	if(!file_path || !map || map->size == 0 || map->alloc_failure)
+	if(!context || !context->logger || !file_path || !map || map->size == 0 || map->alloc_failure)
 		return 0;
 
 	FILE *f = fopen(file_path, "wb");
 	if(!f)
 	{
-		vl_log(VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
+		vl_log(context->logger, VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
 		return 0;
 	}
 
@@ -3776,7 +3858,7 @@ int snaky_write_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwr
 			// copy key into encrypted key buffer
 			strcpy(encrypted_key, map->keys[i]);
 
-			encrypt_str(encrypted_key, key_len, encrypt_key);
+			encrypt_str(encrypted_key, key_len, context->encrypt_key);
 			if(fwrite(encrypted_key, sizeof(char), key_len, f) != key_len)
 			{
 				free(encrypted_key);
@@ -3794,7 +3876,7 @@ int snaky_write_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwr
 			// copy value into encrypted value buffer
 			strcpy(encrypted_value, map->values[i]);
 
-			encrypt_str(encrypted_value, val_len, encrypt_key);
+			encrypt_str(encrypted_value, val_len, context->encrypt_key);
 			if(fwrite(encrypted_value, sizeof(char), val_len, f) != val_len)
 			{
 				free(encrypted_value);
@@ -3811,16 +3893,16 @@ int snaky_write_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwr
 	goto snaky_write_file_success;
 
 	snaky_write_file_err:
-	vl_log(VL_ERROR, "Failed to write attribute map to file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_ERROR, "Failed to write attribute map to file: '%s'!\n", file_path);
 	fclose(f);
 	return 0;
 
 	snaky_write_file_success:
-	vl_log(VL_SUCCESS, "Attribute map written to file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_SUCCESS, "Attribute map written to file: '%s'!\n", file_path);
 	fclose(f);
 	return 1;
 }
-int snaky_write_file_buf(const char *file_path, const char *buffer, snaky_fwrite_mode mode)
+int snaky_write_file_buf(snaky_context *context, const char *file_path, const char *buffer, snaky_fwrite_mode mode)
 {
 	size_t buffer_len = buffer ? strlen(buffer) : 0;
 
@@ -3832,7 +3914,7 @@ int snaky_write_file_buf(const char *file_path, const char *buffer, snaky_fwrite
 		FILE *f = fopen(file_path, "wb");
 		if(!f)
 		{
-			vl_log(VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
+			vl_log(context->logger, VL_ERROR, "Failed to open file at path: '%s'!\n", file_path);
 			return 0;
 		}
 
@@ -3849,13 +3931,13 @@ int snaky_write_file_buf(const char *file_path, const char *buffer, snaky_fwrite
 		dynmaps_init(&map);
 		if(map.alloc_failure)
 		{
-			vl_log(VL_ERROR, "Allocation error!\n");
+			vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 			return 0;
 		}
 
-		if(snaky_generate_attrib_map(buffer, &map))
+		if(snaky_generate_attrib_map(context, buffer, &map))
 		{
-			snaky_write_file_map(file_path, &map, mode);
+			snaky_write_file_map(context, file_path, &map, mode);
 			dynmaps_free_strkeyval(&map);
 		}
 		else
@@ -3867,13 +3949,13 @@ int snaky_write_file_buf(const char *file_path, const char *buffer, snaky_fwrite
 		dynmaps_init(&map);
 		if(map.alloc_failure)
 		{
-			vl_log(VL_ERROR, "Allocation error!\n");
+			vl_log(context->logger, VL_ERROR, "Allocation error!\n");
 			return 0;
 		}
 
-		if(snaky_generate_attrib_map(buffer, &map))
+		if(snaky_generate_attrib_map(context, buffer, &map))
 		{
-			snaky_write_file_map(file_path, &map, mode);
+			snaky_write_file_map(context, file_path, &map, mode);
 			dynmaps_free_strkeyval(&map);
 		}
 		else
@@ -3885,11 +3967,11 @@ int snaky_write_file_buf(const char *file_path, const char *buffer, snaky_fwrite
 	goto snaky_write_file_success;
 
 	snaky_write_file_err:
-	vl_log(VL_ERROR, "Failed to write attribute data to file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_ERROR, "Failed to write attribute data to file: '%s'!\n", file_path);
 	return 0;
 
 	snaky_write_file_success:
-	vl_log(VL_SUCCESS, "Attribute data written to file: '%s'!\n", file_path);
+	vl_log(context->logger, VL_SUCCESS, "Attribute data written to file: '%s'!\n", file_path);
 	return 1;
 }
 int snaky_get_next_line(char **cursor, char *buffer, size_t buffer_size)
@@ -3910,64 +3992,62 @@ int snaky_get_next_line(char **cursor, char *buffer, size_t buffer_size)
 	return 1;
 }
 
-int snaky_define_constant(const char *str, float value)
+int snaky_define_constant(snaky_context *context, const char *str, double value)
 {
-	if(!init)
-	{
-		vl_log(VL_ERROR, "Cannot define a constant without initializing snaky_strings!\n");
+	if(!context || !context->logger)
 		return 0;
-	}
 
-	dynmaps_set_strkey(&constants, str, value);
-	if(constants.alloc_failure)
+	dynmaps_set_strkey(&context->constants, str, value);
+	if(context->constants.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Failed to define constant: '%s'. An allocation error occurred!\n", str);
+		vl_log(context->logger, VL_ERROR, "Failed to define constant: '%s'. An allocation error occurred!\n", str);
 		return 0;
 	}
 
 	return 1;
 }
-int snaky_define_eval_function(const char *str, snaky_eval_func func)
+int snaky_define_eval_function(snaky_context *context, const char *str, snaky_eval_func func)
 {
+	if(!context || !context->logger)
+		return 0;
+
 	if(!func)
 	{
-		vl_log(VL_ERROR, "Cannot define a NULL function!\n");
+		vl_log(context->logger, VL_ERROR, "Cannot define a NULL function!\n");
 		return 0;
 	}
 
-	dynmaps_set_strkey(&eval_functions, str, func);
-	if(eval_functions.alloc_failure)
+	dynmaps_set_strkey(&context->eval_functions, str, func);
+	if(context->eval_functions.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Failed to define function: '%s'. An allocation error occurred!\n", str);
+		vl_log(context->logger, VL_ERROR, "Failed to define function: '%s'. An allocation error occurred!\n", str);
 		return 0;
 	}
 
 	return 1;
 }
-int snaky_define_function(const char *str, snaky_data_type return_type, void *func, size_t num_args)
+int snaky_define_function(snaky_context *context, const char *str, snaky_data_type return_type, void *func, size_t num_args)
 {
+	if(!context || !context->logger)
+		return 0;
+
 	if(!func)
 	{
-		vl_log(VL_ERROR, "Cannot define a NULL function!\n");
+		vl_log(context->logger, VL_ERROR, "Cannot define a NULL function!\n");
 		return 0;
 	}
 
-	function func_data = {0};
+	snaky_func func_data = {0};
 	func_data.fn_ptr = func;
 	func_data.num_args = num_args;
 	func_data.return_type = return_type;
 
-	dynmaps_set_strkey(&functions, str, func_data);
-	if(functions.alloc_failure)
+	dynmaps_set_strkey(&context->functions, str, func_data);
+	if(context->functions.alloc_failure)
 	{
-		vl_log(VL_ERROR, "Failed to define function: '%s'. An allocation error occurred!\n", str);
+		vl_log(context->logger, VL_ERROR, "Failed to define function: '%s'. An allocation error occurred!\n", str);
 		return 0;
 	}
 
 	return 1;
-}
-
-void snaky_set_encryption_key(int k)
-{
-	encrypt_key = k % 26;
 }

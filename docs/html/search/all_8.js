@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['total_5flen_0',['total_len',['../d3/dde/structsnaky__attrib__info.html#a9a69c99a73e4d3c1287d03df12cd6bfb',1,'snaky_attrib_info']]]
+  ['offset_0',['offset',['../d6/d54/structsnaky__obj__field.html#a16956eeec65a67af09010083032532ee',1,'snaky_obj_field']]]
 ];

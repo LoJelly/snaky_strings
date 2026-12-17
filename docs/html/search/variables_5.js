@@ -1,8 +1,4 @@
 var searchData=
 [
-  ['name_0',['name',['../dc/dd7/structsnaky__attrib__entry.html#a70bb215b9e29191234d5b4d2025048f0',1,'snaky_attrib_entry::name'],['../d6/d54/structsnaky__obj__field.html#aa6d6f08d4d1c9394e78a52c941e4eb46',1,'snaky_obj_field::name']]],
-  ['name_5flen_1',['name_len',['../d3/dde/structsnaky__attrib__info.html#a1ddc39df660a6a476cdf3f77cb33beaa',1,'snaky_attrib_info']]],
-  ['name_5fpos_2',['name_pos',['../d3/dde/structsnaky__attrib__info.html#a30f14b97cbcf1579b42fdc40cebc6330',1,'snaky_attrib_info']]],
-  ['next_5fattrib_5fpos_3',['next_attrib_pos',['../d3/dde/structsnaky__attrib__info.html#a69c781ea1f1adf721c8b7741d7cd018b',1,'snaky_attrib_info']]],
-  ['next_5fobject_5fpos_4',['next_object_pos',['../d3/dde/structsnaky__attrib__info.html#a1c18a8c2a1a81d52d565816c83f641c2',1,'snaky_attrib_info']]]
+  ['keys_0',['keys',['../d3/dea/structsnaky__attrib__map.html#a4c4ab442a1b7449c14c042c8475faf0e',1,'snaky_attrib_map::keys'],['../d3/d7a/structsnaky__constants__map.html#a8f31c1baf0a033cb0cbc3b22b82e45dd',1,'snaky_constants_map::keys'],['../d9/d86/structsnaky__eval__funcs__map.html#a8ec8f1355988dfc8da12c2d0378fbb82',1,'snaky_eval_funcs_map::keys'],['../d6/d58/structsnaky__funcs__map.html#a2ee289a2843af784f00427551147339e',1,'snaky_funcs_map::keys']]]
 ];

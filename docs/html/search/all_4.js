@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['len_0',['len',['../da/d8e/structsnaky__string.html#a5d1ba12c321a58488780def80f9be608',1,'snaky_string']]]
+  ['fn_5fptr_0',['fn_ptr',['../de/d18/structsnaky__func.html#a4ebdb9d14f56e6846e026f66093ac506',1,'snaky_func']]],
+  ['functions_1',['functions',['../d7/d43/structsnaky__context.html#a28f1b99b3c0482117f7491542715df8f',1,'snaky_context']]]
 ];

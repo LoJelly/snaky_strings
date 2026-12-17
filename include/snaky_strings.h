@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stddef.h>
 #include <string.h>
+#include "vibrant_logs.h"
 
 /**
   Define SNAKY_CUSTOM_BUF_SIZE to change the default
@@ -155,9 +156,13 @@ typedef enum snaky_data_type
 	*/
 	SNAKY_BOOL,
 	/**
-	  Represents the integer type.
+	  Represents the signed integer type.
 	*/
 	SNAKY_INT,
+	/**
+	  Represents the unsigned integer type.
+	*/
+	SNAKY_UINT,
 	/**
 	  Represents the float type.
 	*/
@@ -433,6 +438,172 @@ typedef enum snaky_fwrite_mode
 } snaky_fwrite_mode;
 
 /**
+  A map of registered constants.
+*/
+typedef struct snaky_constants_map
+{
+	/**
+	  The keys are the names of the constants.
+
+	  For example, a constant name could be "PI."
+	*/
+	char **keys;
+	/**
+	  The values are the constants evaluations.
+
+	  For example, the PI constant's value can
+	  be defined as 3.14.
+	*/
+	double *values;
+	/**
+	  The number of constants currently in the map.
+	*/
+	size_t size;
+	/**
+	  The number of bytes currently allocated
+	  in the map.
+	*/
+	size_t capacity;
+	/**
+	  Whether or not any allocation errors have
+	  occurred for this map.
+	*/
+	bool alloc_failure;
+} snaky_constants_map;
+
+/**
+  Single-argument functions that are evaluated in attribute
+  strings.
+
+  They should take in a single double value, and return a
+  single double value.
+*/
+typedef double (*snaky_eval_func) (double);
+
+/**
+  A map of simple evaluation functions.
+
+  @see snaky_eval_func
+*/
+typedef struct snaky_eval_funcs_map
+{
+	/**
+	  The keys are the names of the functions.
+	*/
+	char **keys;
+	/**
+	  The values are the function pointers.
+	*/
+	snaky_eval_func *values;
+	/**
+	  The current number of functions in the map.
+	*/
+	size_t size;
+	/**
+	  The current number of bytes allocated in
+	  this map.
+	*/
+	size_t capacity;
+	/**
+	  Whether or not any allocation errors have
+	  occurred for this map.
+	*/
+	bool alloc_failure;
+} snaky_eval_funcs_map;
+
+/**
+  A snaky_function is like an evaluation function
+  but can have multiple arguments and a custom
+  return type.
+
+  @see snaky_funcs_map
+*/
+typedef struct snaky_func
+{
+	/**
+	  The function pointer.
+	*/
+	void *fn_ptr;
+	/**
+	  The number of arguments expected in the function.
+	*/
+	size_t num_args;
+	/**
+	  The function's return type.
+	*/
+	snaky_data_type return_type;
+} snaky_func;
+/**
+  A map of generic functions.
+
+  These functions are more flexible than
+  the simple evaluation functions, as they
+  can have multiple arguments and they
+  also have a customizable return type.
+
+  @see snaky_func
+*/
+typedef struct snaky_funcs_map
+{
+	/**
+	  The keys are the names of the functions.
+	*/
+	char **keys;
+	/**
+	  The values are the actual functions.
+	*/
+	snaky_func *values;
+	/**
+	  The current number of functions in the map.
+	*/
+	size_t size;
+	/**
+	  The current number of bytes allocated in
+	  the map.
+	*/
+	size_t capacity;
+	/**
+	  Whether or not any allocation errors have
+	  occurred for this map.
+	*/
+	bool alloc_failure;
+} snaky_funcs_map;
+
+/**
+  The snaky_context struct holds data and state information
+  necessary for an instance of snaky_strings to function properly.
+
+  @see snaky_create()
+*/
+typedef struct snaky_context
+{
+	/**
+	  A map of registered constants.
+	*/
+	snaky_constants_map constants;
+	/**
+	  A map of evaluation functions.
+	*/
+	snaky_eval_funcs_map eval_functions;
+	/**
+	  A map of generic functions.
+	*/
+	snaky_funcs_map functions;
+	/**
+	  A VibrantLogs context pointer.
+	*/
+	vl_context *logger;
+	/**
+	  The key used in the snaky_strings
+	  encryption algorithm.
+
+	  @see snaky_fwrite_mode
+	  @see SNAKY_FWRITE_ENCRYPT
+	*/
+	int encrypt_key;
+} snaky_context;
+
+/**
   Initializes the snaky_strings library.
 
   @important Make sure you call snaky_shutdown()
@@ -440,18 +611,21 @@ typedef enum snaky_fwrite_mode
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_init(void);
+SNAKY_API snaky_context *snaky_create(void);
 /**
-  Determines if the snaky_strings library has been initialized.
-*/
-SNAKY_API bool snaky_is_init(void);
-/**
-  Shuts down and frees any memory allocated
-  by snaky_strings.
+  Same as snaky_create() but uses a custom
+  vl_config.
 
-  @return 1 on success, 0 on failure.
+  @see vl_config
+  @see vl_create()
+  @see snaky_create()
 */
-SNAKY_API int snaky_shutdown(void);
+SNAKY_API snaky_context *snaky_create_custom_config(vl_config *config);
+/**
+  Destroys an instance of snaky_strings and frees any
+  memory associated with the given snaky_context.
+*/
+SNAKY_API void snaky_destroy(snaky_context *context);
 
 /**
   Creates and initializes a snaky_string
@@ -468,7 +642,7 @@ SNAKY_API int snaky_shutdown(void);
 
   @see snaky_free_str()
 */
-SNAKY_API int snaky_create_str(snaky_string *str, char *data);
+SNAKY_API int snaky_create_str(snaky_context *context, snaky_string *str, char *data);
 /**
   Creates and initializes a snaky_string
   using a specified amount of bytes to allocate.
@@ -484,7 +658,7 @@ SNAKY_API int snaky_create_str(snaky_string *str, char *data);
   @see snaky_free_str()
   @see snaky_strcpy()
 */
-SNAKY_API int snaky_prepare_str(snaky_string *str, size_t bytes);
+SNAKY_API int snaky_prepare_str(snaky_context *context, snaky_string *str, size_t bytes);
 /**
   Frees all memory associated with the given snaky_string.
 */
@@ -498,13 +672,13 @@ SNAKY_API void snaky_free_str(snaky_string *str);
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_strcpy(snaky_string *dest, const char *src);
+SNAKY_API int snaky_strcpy(snaky_context *context, snaky_string *dest, const char *src);
 /**
   Appends a string to a snaky_string.
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_strcat(snaky_string *str, const char *s);
+SNAKY_API int snaky_strcat(snaky_context *context, snaky_string *str, const char *s);
 /**
   Determines if two strings are equal.
 
@@ -517,7 +691,7 @@ SNAKY_API int snaky_strequals(const snaky_string *str1, const snaky_string *str2
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_realloc_str(snaky_string *str, size_t bytes);
+SNAKY_API int snaky_realloc_str(snaky_context *context, snaky_string *str, size_t bytes);
 
 /**
   Finds the end of an array.
@@ -601,6 +775,7 @@ SNAKY_API void snaky_skip_whitespace_reverse(const char *origin, const char **it
   Additionally, if multiple strings are nested, the names can
   be chained, like this 'v1.v2.v3...'
 
+  @param context The snaky_context.
   @param origin The origin of the string to search.
   @param start Where in the original string the searching should start. Note
   that in most cases this may be equal to 'origin.' This should
@@ -620,7 +795,7 @@ SNAKY_API void snaky_skip_whitespace_reverse(const char *origin, const char **it
 
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_read_target_attrib_buf(const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_target_attrib_buf(snaky_context *context, const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
 /**
   Same as snaky_read_target_attrib(...) but uses a snaky_string instead
   of a char buffer.
@@ -629,7 +804,7 @@ SNAKY_API int snaky_read_target_attrib_buf(const char *origin, const char *start
 
   @see snaky_read_target_attrib_buf()
 */
-SNAKY_API int snaky_read_target_attrib_str(const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_target_attrib_str(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info);
 /**
   Searches the given string for the very next attribute and tries to parse its value.
 
@@ -647,14 +822,14 @@ SNAKY_API int snaky_read_target_attrib_str(const char *origin, const char *start
 
   @see snaky_read_target_attrib_buf()
 */
-SNAKY_API int snaky_read_attrib_buf(const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_attrib_buf(snaky_context *context, const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info);
 /**
   Same as snaky_read_attrib(...) but uses snaky_strings for the name and value
   char buffers.
 
   @see snaky_read_attrib_str()
 */
-SNAKY_API int snaky_read_attrib_str(const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_attrib_str(snaky_context *context, const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info);
 
 /**
   Adds an attribute to an attribute string.
@@ -662,6 +837,7 @@ SNAKY_API int snaky_read_attrib_str(const char *origin, const char *start, snaky
   @note The function does nothing if the attribute
   already exists in the attribute string.
 
+  @param context The snaky_context.
   @param buffer The original attribute string.
   @param buffer_size How large the attribute string is in bytes.
   @param attrib_name The name of the attribute.
@@ -684,26 +860,26 @@ SNAKY_API int snaky_read_attrib_str(const char *origin, const char *start, snaky
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_add_attrib_buf(char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos);
+SNAKY_API int snaky_add_attrib_buf(snaky_context *context, char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos);
 /**
   Same as snaky_add_attrib_buf(...) but uses a snaky_string instead.
 
   @see snaky_add_attrib_buf()
 */
-SNAKY_API int snaky_add_attrib_str(snaky_string *str, const char *attrib_name, const char *attrib_value, const char *start_pos);
+SNAKY_API int snaky_add_attrib_str(snaky_context *context, snaky_string *str, const char *attrib_name, const char *attrib_value, const char *start_pos);
 
 /**
   Searches the given string for a specific attribute and removes it entirely.
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_remove_attrib_buf(char *str, const char *attrib_name);
+SNAKY_API int snaky_remove_attrib_buf(snaky_context *context, char *str, const char *attrib_name);
 /**
   Same as snaky_remove_attrib(...) but uses a snaky_string instead.
 
   @see snaky_remove_attrib()
 */
-SNAKY_API int snaky_remove_attrib_str(snaky_string *str, const char *attrib_name);
+SNAKY_API int snaky_remove_attrib_str(snaky_context *context, snaky_string *str, const char *attrib_name);
 /**
   Removes multiple attributes from an attribute string.
 
@@ -722,13 +898,13 @@ SNAKY_API int snaky_remove_attrib_str(snaky_string *str, const char *attrib_name
   @note The attributes in the 'attribs' string are not defined.
   That is because they are only being removed, not set.
 */
-SNAKY_API int snaky_remove_attribs_buf(char *str, const char *attribs);
+SNAKY_API int snaky_remove_attribs_buf(snaky_context *context, char *str, const char *attribs);
 /**
   Same as snaky_remove_attribs_buf(...) but uses a snaky_string instead.
 
   @see snaky_remove_attribs_buf()
 */
-SNAKY_API int snaky_remove_attribs_str(snaky_string *str, const char *attribs);
+SNAKY_API int snaky_remove_attribs_str(snaky_context *context, snaky_string *str, const char *attribs);
 
 /**
   Modifies an attribute value directly in a string.
@@ -738,7 +914,7 @@ SNAKY_API int snaky_remove_attribs_str(snaky_string *str, const char *attribs);
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_set_attrib_buf(char *buffer, size_t buffer_size, const char *attrib_name, const char *new_attrib_value);
+SNAKY_API int snaky_set_attrib_buf(snaky_context *context, char *buffer, size_t buffer_size, const char *attrib_name, const char *new_attrib_value);
 /**
   Same as snaky_set_attrib(...) but uses a snaky_string instead.
 
@@ -747,7 +923,7 @@ SNAKY_API int snaky_set_attrib_buf(char *buffer, size_t buffer_size, const char 
 
   @see snaky_set_attrib_buf()
 */
-SNAKY_API int snaky_set_attrib_str(snaky_string *str, const char *attrib_name, const char *new_attrib_value);
+SNAKY_API int snaky_set_attrib_str(snaky_context *context, snaky_string *str, const char *attrib_name, const char *new_attrib_value);
 /**
   Modifies multiple attribute values directly in a string.
 
@@ -763,11 +939,11 @@ SNAKY_API int snaky_set_attrib_str(snaky_string *str, const char *attrib_name, c
   To set both the 'x' and 'y' attributes at the same time, the function
   would be called like this:
 
-  'snaky_set_attribs_buf(str, sizeof(str), "<x=300,y=150>");'
+  'snaky_set_attribs_buf(ctx, str, sizeof(str), "<x=300,y=150>");'
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_set_attribs_buf(char *str, size_t buffer_size, const char *attribs);
+SNAKY_API int snaky_set_attribs_buf(snaky_context *context, char *str, size_t buffer_size, const char *attribs);
 /**
   Same as snaky_set_attribs(...) but uses a snaky_string instead.
 
@@ -775,12 +951,12 @@ SNAKY_API int snaky_set_attribs_buf(char *str, size_t buffer_size, const char *a
 
   @see snaky_set_attribs_buf()
 */
-SNAKY_API int snaky_set_attribs_str(snaky_string *str, const char *attribs);
+SNAKY_API int snaky_set_attribs_str(snaky_context *context, snaky_string *str, const char *attribs);
 
 /**
   Counts the number of attributes within an attribute string.
 */
-SNAKY_API size_t snaky_count_attribs(const char *str);
+SNAKY_API size_t snaky_count_attribs(snaky_context *context, const char *str);
 
 /**
   Finds the next instance of an attribute within
@@ -793,7 +969,7 @@ SNAKY_API size_t snaky_count_attribs(const char *str);
 
   @see snaky_goto_pos
 */
-SNAKY_API void snaky_goto_attrib(const char *str, const char *attrib_name, const char **out_attrib_pos, snaky_goto_pos pos);
+SNAKY_API void snaky_goto_attrib(snaky_context *context, const char *str, const char *attrib_name, const char **out_attrib_pos, snaky_goto_pos pos);
 /**
   Finds the given label within an attribute string
   and returns the position of it.
@@ -826,7 +1002,7 @@ SNAKY_API void snaky_goto_attrib(const char *str, const char *attrib_name, const
   first character after the label,
   or NULL if the label was not found.
 */
-SNAKY_API void snaky_goto_label(const char *str, const char *label_name, const char **out_pos);
+SNAKY_API void snaky_goto_label(snaky_context *context, const char *str, const char *label_name, const char **out_pos);
 
 /**
   Obtains all the data within an attribute string.
@@ -836,7 +1012,7 @@ SNAKY_API void snaky_goto_label(const char *str, const char *label_name, const c
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_generate_attrib_map(const char *str, snaky_attrib_map *map);
+SNAKY_API int snaky_generate_attrib_map(snaky_context *context, const char *str, snaky_attrib_map *map);
 /**
   Obtains all the data within an attribute string,
   and generates a list of the entries.
@@ -851,7 +1027,7 @@ SNAKY_API int snaky_generate_attrib_map(const char *str, snaky_attrib_map *map);
 
   @see snaky_destroy_attrib_list()
 */
-SNAKY_API int snaky_generate_attrib_list(const char *str, snaky_attrib_list *list);
+SNAKY_API int snaky_generate_attrib_list(snaky_context *context, const char *str, snaky_attrib_list *list);
 /**
   Destroys and frees any memory associated with the given
   attribute list.
@@ -902,7 +1078,14 @@ SNAKY_API int snaky_parse_bool(const char *str, bool *out_value);
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_parse_int(const char *origin, const char *str, int *out_value);
+SNAKY_API int snaky_parse_int(snaky_context *context, const char *origin, const char *str, int *out_value);
+/**
+  Reads an unsigned integer attribute value and obtains
+  the actual int equivalent of it.
+
+  @see snaky_parse_int()
+*/
+SNAKY_API int snaky_parse_uint(snaky_context *context, const char *origin, const char *str, unsigned int *out_value);
 /**
   Reads a float attribute value and obtains the
   actual float equivalent of it.
@@ -915,7 +1098,7 @@ SNAKY_API int snaky_parse_int(const char *origin, const char *str, int *out_valu
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_parse_float(const char *origin, const char *str, float *out_value);
+SNAKY_API int snaky_parse_float(snaky_context *context, const char *origin, const char *str, float *out_value);
 /**
   Reads a double attribute value and obtains the
   actual double equivalent of it.
@@ -928,7 +1111,7 @@ SNAKY_API int snaky_parse_float(const char *origin, const char *str, float *out_
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_parse_double(const char *origin, const char *str, double *out_value);
+SNAKY_API int snaky_parse_double(snaky_context *context, const char *origin, const char *str, double *out_value);
 /**
   Parses a value into a specified type.
 
@@ -942,7 +1125,7 @@ SNAKY_API int snaky_parse_double(const char *origin, const char *str, double *ou
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_parse_value(const char *origin, const char *str, snaky_data_type target_type, void *out_value);
+SNAKY_API int snaky_parse_value(snaky_context *context, const char *origin, const char *str, snaky_data_type target_type, void *out_value);
 /**
   Reads an attribute value and inserts the read value
   into a block of memory.
@@ -971,7 +1154,7 @@ SNAKY_API int snaky_parse_value(const char *origin, const char *str, snaky_data_
 
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_read_target_attrib_value(const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info);
+SNAKY_API int snaky_parse_target_attrib_value(snaky_context * context, const char *origin, const char *start, const char *attrib_name, snaky_data_type data_type, void *out_value, size_t num_elems, size_t elem_size, snaky_attrib_info *out_info);
 /**
   Parses a data type into a string.
 
@@ -984,7 +1167,7 @@ SNAKY_API int snaky_read_target_attrib_value(const char *origin, const char *sta
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_parse_data_type(snaky_data_type data_type, char *buffer, size_t buffer_size);
+SNAKY_API int snaky_parse_data_type(snaky_context *context, snaky_data_type data_type, char *buffer, size_t buffer_size);
 
 /**
   Uses snaky_obj_field objects alongside an attribute string
@@ -1079,7 +1262,7 @@ SNAKY_API int snaky_parse_data_type(snaky_data_type data_type, char *buffer, siz
 
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_read_object(const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
+SNAKY_API int snaky_read_object(snaky_context *context, const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
 
 /**
   Determines if a file exists.
@@ -1088,7 +1271,7 @@ SNAKY_API bool snaky_file_exists(const char *file_path);
 /**
   Obtains the size of a file in bytes.
 */
-SNAKY_API long snaky_get_file_size(const char *file_path);
+SNAKY_API long snaky_get_file_size(snaky_context *context, const char *file_path);
 /**
   Opens a file for reading attribute lists from.
 
@@ -1099,14 +1282,14 @@ SNAKY_API long snaky_get_file_size(const char *file_path);
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_read_file_buf(const char *file_path, char *buffer, size_t buffer_size, snaky_fwrite_mode mode);
+SNAKY_API int snaky_read_file_buf(snaky_context *context, const char *file_path, char *buffer, size_t buffer_size, snaky_fwrite_mode mode);
 /**
   Same as snaky_read_file(...)
   but uses a snaky_string instead.
 
   @see snaky_read_file()
 */
-SNAKY_API int snaky_read_file_str(const char *file_path, snaky_string *str, snaky_fwrite_mode mode);
+SNAKY_API int snaky_read_file_str(snaky_context *context, const char *file_path, snaky_string *str, snaky_fwrite_mode mode);
 /**
   Reads a file's contents and inserts it all into
   a snaky_attrib_map.
@@ -1118,7 +1301,7 @@ SNAKY_API int snaky_read_file_str(const char *file_path, snaky_string *str, snak
 
   @see snaky_attrib_maps
 */
-SNAKY_API int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode);
+SNAKY_API int snaky_read_file_map(snaky_context *context, const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode);
 /**
   Opens a file and writes an attribute list to it.
 
@@ -1133,7 +1316,7 @@ SNAKY_API int snaky_read_file_map(const char *file_path, snaky_attrib_map *map, 
 
   @see SNAKY_FWRITE_TEXT
 */
-SNAKY_API int snaky_write_file_map(const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode);
+SNAKY_API int snaky_write_file_map(snaky_context *context, const char *file_path, snaky_attrib_map *map, snaky_fwrite_mode mode);
 /**
   Opens a file and writes attribute strings to it.
 
@@ -1148,7 +1331,7 @@ SNAKY_API int snaky_write_file_map(const char *file_path, snaky_attrib_map *map,
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_write_file_buf(const char *file_path, const char *buffer, snaky_fwrite_mode mode);
+SNAKY_API int snaky_write_file_buf(snaky_context *context, const char *file_path, const char *buffer, snaky_fwrite_mode mode);
 /**
   Obtains the next line in a buffer that contains the lines from
   a read file.
@@ -1169,15 +1352,6 @@ SNAKY_API int snaky_write_file_buf(const char *file_path, const char *buffer, sn
 SNAKY_API int snaky_get_next_line(char **cursor, char *buffer, size_t buffer_size);
 
 /**
-  Single-argument functions that are evaluated in attribute
-  strings.
-
-  They should take in a single float value, and return a
-  single float value.
-*/
-typedef float (*snaky_eval_func) (float);
-
-/**
   Registers a constant that can be used in attribute strings later.
 
   Constants are single string values, such as 'PI' and should
@@ -1191,7 +1365,7 @@ typedef float (*snaky_eval_func) (float);
 
   @return 1 on success, 0 on failure.
 */
-SNAKY_API int snaky_define_constant(const char *str, float value);
+SNAKY_API int snaky_define_constant(snaky_context *context, const char *str, double value);
 /**
   Registers an evaluation function that can be used in mathematical
   expressions in attribute strings later.
@@ -1210,7 +1384,7 @@ SNAKY_API int snaky_define_constant(const char *str, float value);
 
   @see snaky_eval_func
 */
-SNAKY_API int snaky_define_eval_function(const char *str, snaky_eval_func func);
+SNAKY_API int snaky_define_eval_function(snaky_context *context, const char *str, snaky_eval_func func);
 /**
   Registers a normal function that can be used in attribute strings later.
 
@@ -1234,11 +1408,6 @@ SNAKY_API int snaky_define_eval_function(const char *str, snaky_eval_func func);
 
   @see snaky_define_eval_function()
 */
-SNAKY_API int snaky_define_function(const char *str, snaky_data_type return_type, void *func, size_t num_args);
-
-/**
-  Sets the key used when encrypting strings.
-*/
-SNAKY_API void snaky_set_encryption_key(int k);
+SNAKY_API int snaky_define_function(snaky_context *context, const char *str, snaky_data_type return_type, void *func, size_t num_args);
 
 #endif // SNAKY_STRINGS_H

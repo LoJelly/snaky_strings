@@ -13,5 +13,6 @@ var searchData=
   ['snaky_5fgoto_5fstr_5fend_10',['SNAKY_GOTO_STR_END',['../da/dd1/snaky__strings_8h.html#a26cef4b2770a5171376920fedf2852f4a092a4924ca76d413c4f1bd60d4614e1d',1,'snaky_strings.h']]],
   ['snaky_5fint_11',['SNAKY_INT',['../da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3bad71f31d0060581491ef4c6494c8b5d35',1,'snaky_strings.h']]],
   ['snaky_5fobject_12',['SNAKY_OBJECT',['../da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced',1,'snaky_strings.h']]],
-  ['snaky_5fstring_13',['SNAKY_STRING',['../da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b',1,'snaky_strings.h']]]
+  ['snaky_5fstring_13',['SNAKY_STRING',['../da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b',1,'snaky_strings.h']]],
+  ['snaky_5fuint_14',['SNAKY_UINT',['../da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3bad1970cd04d6d90a35c0a5c3349f70e3f',1,'snaky_strings.h']]]
 ];
