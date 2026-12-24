@@ -66,10 +66,6 @@
 */
 #define SNAKY_MAX_CHAINED_ATTRIBS 32
 /**
-  The max amount of dimensions a single array can have.
-*/
-#define SNAKY_MAX_ARR_DIMENSIONS 8
-/**
   When defining custom functions using snaky_func functions,
   this value represents the maximum value of arguments that
   can be passed into a single snaky_func function.
@@ -121,16 +117,12 @@ typedef struct snaky_string
 typedef enum snaky_data_type
 {
 	/**
-	  Represents the array type.
-	*/
-	SNAKY_ARRAY = EXPRIUM_DOUBLE + 1, // pick up after EXPRIUM_DOUBLE
-	/**
 	  Represents the string type.
 
 	  @important When parsing attributes,
 	  this becomes the default data type.
 	*/
-	SNAKY_STRING,
+	SNAKY_STRING = EXPRIUM_DOUBLE + 1,
 	/**
 	  Represents the attribute string type.
 	*/
@@ -244,12 +236,6 @@ typedef struct snaky_attrib_info
 	  The length of the attribute's name.
 	*/
 	size_t name_len;
-	/**
-	  If the attribute is an array,
-	  this value will be equal to
-	  the number of elements in the array.
-	*/
-	size_t array_len;
 
 	/**
 	  The position of this attribute's
@@ -299,12 +285,6 @@ typedef struct snaky_obj_field
 	const char *name;
 	/**
 	  The data type of the attribute and value.
-
-	  @important Do not use SNAKY_ARRAY, even
-	  if the object's field is an array. The
-	  data type should always reflect the underlying
-	  type; so if it's an integer array, it should
-	  be EXPRIUM_INT.
 	*/
 	unsigned int data_type;
 	/**
@@ -317,18 +297,6 @@ typedef struct snaky_obj_field
 	  field.
 	*/
 	size_t size;
-	/**
-	  The number of elements within the field.
-	  If the field is a single value, then this
-	  should be 1. If the field is an array, then
-	  this should be equal to the total number of
-	  elements within that array excluding nested
-	  arrays.
-
-	  @important If this value is 0 when the snaky_read_object(...)
-	  function is called, it is automatically set to 1 by default.
-	*/
-	size_t count;
 } snaky_obj_field;
 
 /**
@@ -530,15 +498,6 @@ SNAKY_API int snaky_strequals(const snaky_string *str1, const snaky_string *str2
 */
 SNAKY_API int snaky_realloc_str(snaky_context *context, snaky_string *str, size_t bytes);
 
-/**
-  Finds the end of an array.
-
-  @note The 'start' value should point to the
-  opening '[' character.
-
-  @return A valid pointer on success, NULL on failure.
-*/
-SNAKY_API const char *snaky_find_end_of_array(const char *start);
 /**
   Finds the end of an attribute string.
 
@@ -902,23 +861,18 @@ SNAKY_API int snaky_export_attribs(snaky_context *context, const char *str);
   @param attrib_name The name of the attribute to parse
   the value of.
   @param data_type The type of the element(s) being parsed.
-  @param num_elems The number of total elements
-  that should be parsed. For arrays, it should be equal
-  to the total number of elements in the array excluding any
-  nested arrays. For example, for this array: '[2, 4, 6],'
-  the 'num_elems' value should be 3. But for this array:
-  '[[2, 4, 6], [11, 13, 15]],' the 'num_elems' value should
-  be 6, since there are 6 integers in the entire array.
   @param elem_size The size of each element being parsed.
   @param out_value The block of memory where the parsed
   values should be placed.
+  @param out_value_size The total size in bytes that the
+  object behind 'out_value' takes up.
   @param out_info A pointer to a snaky_attrib_info struct.
 
   @return 1 on success, 0 on failure.
 
   @see snaky_attrib_info
 */
-SNAKY_API int snaky_parse_target_attrib_value(snaky_context * context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, size_t num_elems, size_t elem_size, void *out_value, snaky_attrib_info *out_info);
+SNAKY_API int snaky_parse_target_attrib_value(snaky_context * context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, void *out_value, size_t out_value_size, snaky_attrib_info *out_info);
 /**
   Parses a data type into a string.
 
@@ -997,14 +951,6 @@ SNAKY_API int snaky_parse_data_type(snaky_context *context, unsigned int data_ty
   Vector2 my_vec2 = {0};
   snaky_read_object(attribs, &my_vec2, fields, 2);
   @endcode
-
-  @note If the field being parsed is an array, the only
-  thing you have to add is '.count = NUM_ELEMENTS_IN_ARRAY'
-  in the respective snaky_obj_field struct. For example,
-  for this array: '[2, 4, 6],' the '.count' value
-  should be 3. But for this array: '[[2, 4, 6], [11, 13, 15]],'
-  the '.count' value should be 6, since there are 6 integers
-  in the entire array.
 
   @note If initializing the snaky_obj_field structs using the '.value'
   notation, the 'count' value does not need to be initialized to 1 because

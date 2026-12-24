@@ -1,4 +1,3 @@
 {<
-	my_test_value : int = 182;
-	value2 : double = my_test_value * 1.2;
+	example_arr = {< id1 = 0; id2 = 1; id3 = 2; >};
 >};

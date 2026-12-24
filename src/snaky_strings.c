@@ -27,9 +27,6 @@
 #define COMMENT_CLOSING "*/"
 #define COMMENT_CLOSING_LEN COMMENT_OPENING_LEN
 
-#define ARR_OPENING '['
-#define ARR_CLOSING ']'
-#define ARR_ELEM_DELIM ','
 #define ATTRIB_DELIM ';'
 #define DATA_TYPE_ASSIGNMENT ':'
 
@@ -337,10 +334,6 @@ static const char *find_end_of_str(const char *start)
 	return NULL;
 }
 
-const char *snaky_find_end_of_array(const char *start)
-{
-	return find_end_of_group(start, ARR_OPENING, ARR_CLOSING);
-}
 const char *snaky_find_end_of_attribs(const char *start)
 {
 	return find_end_of_group_str(start, ATTRIB_STRING_OPENING, ATTRIB_STRING_CLOSING);
@@ -555,12 +548,6 @@ static void resolve_data_type(const char *start, size_t *out_jump, snaky_attrib_
 		if(out_jump)
 			*out_jump += 6;
 	}
-	else if(strncmp(start, "array", 5) == 0)
-	{
-		out_info->data_type = SNAKY_ARRAY;
-		if(out_jump)
-			*out_jump += 5;
-	}
 	else if(strncmp(start, "string", 6) == 0)
 	{
 		out_info->data_type = SNAKY_STRING;
@@ -612,14 +599,6 @@ static void obtain_pre_value_info(const char *start, snaky_attrib_info *out_info
 	obtain_total_attrib_len(start, out_info);
 	resolve_data_type(start, NULL, out_info);
 }
-static void obtain_array_len(size_t *dimensions, size_t num_dimensions, snaky_attrib_info *out_info)
-{
-	// multiply all the dimensions
-	float len = 1.0f;
-	for(size_t d = 0; d < num_dimensions; ++d)
-		len *= dimensions[d];
-	out_info->array_len = len;
-}
 
 static void trim_trailing_whitespace_from_value(snaky_string *sbuffer, char *buffer)
 {
@@ -669,171 +648,6 @@ static int match_word(const char **str, const char *str2, size_t str2_len)
 	return match;
 }
 
-static int parse_dimensions(snaky_context *context, const char *str_origin, const char *attrib_name_pos, size_t attrib_name_len, size_t *out_dimensions, size_t *out_num_dimensions, snaky_attrib_info *out_info)
-{
-	*out_num_dimensions = 0;
-
-	// track nested array info
-	size_t comma_counts[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-	int has_elements[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-
-	// track dimension info
-	size_t dimension_counts[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-	int dimension_seen[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-
-	// depth is used to track the current nested array
-	size_t depth = 0;
-	// max_depth tracks the most amount of nested arrays currently found
-	size_t max_depth = 0;
-
-	// start at the first char in the array's name (using out_info or the argument given)
-	const char *array_start = out_info ? out_info->name_pos : attrib_name_pos;
-	const char *p = array_start;
-	// check for NULL
-	if(!p)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to parse dimensions, the array starting position is NULL!\n");
-		return 0;
-	}
-
-	while(*p && *p != ARR_OPENING)
-		p++;
-	snaky_skip_whitespace(&p, NULL);
-
-	// parse dimensions and commas:
-	while(*p)
-	{
-		snaky_skip_whitespace(&p, NULL);
-
-		if(!*p)
-		{
-			vl_log(context->logger, VL_ERROR, "Unexpected termination of array string: '%s'!\n", array_start);
-			return 0;
-		}
-
-		// when a new array is opened:
-		if(*p == ARR_OPENING)
-		{
-			// make sure the max amount of dimensions is not crossed
-			if(depth >= SNAKY_MAX_ARR_DIMENSIONS)
-			{
-				vl_log(context->logger, VL_ERROR, "Max number of array dimensions reached: '%s'!\n", array_start);
-				return 0;
-			}
-
-			// when depth is at least 1, this array has elements
-			if(depth > 0)
-				has_elements[depth - 1] = 1;
-
-			// reset counts and statuses for the new array
-			comma_counts[depth] = 0;
-			has_elements[depth] = 0;
-
-			// a new array means depth must be incremented
-			depth++;
-
-			// if max depth is reached, make that depth the new max depth
-			if(depth > max_depth)
-				max_depth = depth;
-
-			p++;
-			continue;
-		}
-
-		// when a comma is encountered:
-		if(*p == ARR_ELEM_DELIM)
-		{
-			// if no arrays have been found yet, error out
-			if(depth == 0)
-			{
-				vl_log(context->logger, VL_ERROR, "Empty array encountered: '%s'!\n", array_start);
-				return 0;
-			}
-
-			// the array at this depth gains a comma count
-			comma_counts[depth - 1]++;
-
-			p++;
-
-			// if multiple commas are found, error out (every index must have a valid element)
-			snaky_skip_whitespace(&p, NULL);
-			if(*p == ARR_ELEM_DELIM)
-			{
-				vl_log(context->logger, VL_ERROR, "Empty element encountered: '%s'!\n", array_start);
-				return 0;
-			}
-			continue;
-		}
-
-		// when a ']' is encountered:
-		if(*p == ARR_CLOSING)
-		{
-			// if no arrays have been found yet, error out
-			if(depth == 0)
-			{
-				vl_log(context->logger, VL_ERROR, "Empty array encountered: '%s'!\n", array_start);
-				return 0;
-			}
-
-			// go back one level
-			depth--;
-
-			// count amount of elements in the array just parsed:
-			size_t elem_count = 0;
-
-			// if it had any elements:
-			if(has_elements[depth])
-				// the amount of elements is the amount of commas + 1
-				elem_count = comma_counts[depth] + 1;
-
-			if(dimension_seen[depth])
-			{
-				// enforce that every array has the same amount of elements:
-				if(dimension_counts[depth] != elem_count)
-				{
-					vl_log(context->logger, VL_ERROR, "Array size does not match other dimensions: '%s'!\n", array_start);
-					return 0;
-				}
-			}
-			else
-			{
-				// save this dimension info for the parsed nested array
-				dimension_counts[depth] = elem_count;
-				dimension_seen[depth] = 1;
-			}
-
-			p++;
-
-			// at the end of parsing, depth of 0 means all arrays were successfully parsed
-			if(depth == 0)
-			{
-				// now copy the dimensions info into the output args:
-				for(size_t i = 0; i < max_depth; ++i)
-					out_dimensions[i] = dimension_counts[i];
-
-				*out_num_dimensions = max_depth;
-
-				return 1;
-			}
-
-			continue;
-		}
-
-		// on any other character, a depth of 0 means an element was encountered
-		if(depth == 0)
-			return 0;
-
-		has_elements[depth - 1] = 1;
-
-		p++;
-	}
-
-	if(!*p)
-		vl_log(context->logger, VL_ERROR, "Failed to parse dimensions in array: '%s'!\n", array_start);
-
-	return 0;
-}
-
 typedef const char *(*end_pos_func)(const char*);
 static int prepare_parse_target_attrib(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
 static int parse_value(snaky_context *context, const char *str_origin, const char *value_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, end_pos_func end_pos_fn, snaky_attrib_info *out_info)
@@ -859,21 +673,11 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 		}
 	}
 
+	// if info is requested:
 	if(out_info)
 	{
 		out_info->value_start_pos = value_start;
 		out_info->value_end_pos = end_pos;
-
-		// see if the value is an array
-		if(end_pos_fn == snaky_find_end_of_array)
-		{
-			size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-			size_t num_dimensions = 0;
-			if(!parse_dimensions(context, str_origin, out_info->name_pos, out_info->name_len, dimensions, &num_dimensions, out_info))
-				return 0;
-
-			obtain_array_len(dimensions, num_dimensions, out_info);
-		}
 	}
 
 	size_t i = 0;
@@ -914,222 +718,11 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 	while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
 	return 1;
 }
-static int find_array_element(const char *array_start, const char *array_end, const int *indices, size_t num_indices, size_t depth, const char **out_elem_start)
-{
-	// this function tracks depth levels between nested arrays and finds the desired element:
-
-	if(depth >= num_indices)
-		return 0;
-
-	const char *p = array_start + 1;
-	size_t curr_index = 0;
-
-	while(p < array_end)
-	{
-		snaky_skip_whitespace(&p, NULL);
-
-		if(p >= array_end)
-			break;
-
-		const char *elem_start = p;
-		const char *elem_end = NULL;
-
-		// when a new array is opened:
-		if(*p == ARR_OPENING)
-		{
-			size_t depth = 0;
-
-			do
-			{
-				// track nested arrays within that first array:
-				if(*p == ARR_OPENING)
-					depth++;
-				else if(*p == ARR_CLOSING)
-					depth--;
-
-				p++;
-			}
-			while(p < array_end && depth > 0);
-
-			// if the depth is mismatched, error out
-			if(depth != 0)
-				return 0;
-
-			// new elem_end is end of that last parsed array
-			elem_end = p - 1;
-		}
-		// when the current char is not the start of a new array:
-		else
-		{
-			// go to the end of the next full element (counts nested arrays too)
-			while(p < array_end && *p != ARR_ELEM_DELIM && *p != ARR_CLOSING)
-				p++;
-
-			elem_end = p - 1;
-
-			// trim trailing whitespace on elem_end
-			while(elem_end >= elem_start && isspace(*elem_end))
-				elem_end--;
-		}
-
-		// do not allow negative indices
-		if(indices[depth] < 0)
-			return 0;
-
-		// when the indices match:
-		if(curr_index == (size_t) indices[depth])
-		{
-			// if depth matches the exact number of indices, a single element is being parsed
-			if(depth + 1 == num_indices)
-			{
-				*out_elem_start = elem_start;
-				return 1;
-			}
-
-			// otherwise, a nested array will be parsed:
-			if(*elem_start != ARR_OPENING)
-				return 0;
-
-			// recursively locate the desired element or nested array:
-			return find_array_element(elem_start, elem_end, indices, num_indices, depth + 1, out_elem_start);
-		}
-
-		curr_index++;
-
-		p = elem_end + 1;
-
-		snaky_skip_whitespace(&p, NULL);
-
-		if(p < array_end && *p == ARR_ELEM_DELIM)
-			p++;
-	}
-
-	return 0;
-}
-static int parse_array_element(snaky_context *context, const char *str_origin, const char *array_start, const char *array_end, const char *elem_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
-{
-	// save original pos of array
-	const char *array_origin = array_start;
-
-	// push array_end back until a non ']' char is found
-	array_end--;
-	while(*array_end && *array_end == ARR_CLOSING)
-		array_end--;
-	// push end pointer one slot forward so last element is fully parsed
-	array_end++;
-
-	// see if the array is empty (user declared like '[]' or with whitespace: '[   ]')
-	array_start++;
-	snaky_skip_whitespace(&array_start, NULL);
-	if(array_start == array_end)
-	{
-		vl_log(context->logger, VL_ERROR, "An empty array was encountered, cannot parse elements! String: '%s'!\n", str_origin);
-		return 0;
-	}
-
-	// current value start of an array is always the opening '['
-	if(out_info)
-		out_info->value_start_pos = array_start;
-
-	// move array_start to the position of the element within the array
-	array_start = elem_start;
-
-	/*
-	   if the beginning of the array is another array, see if the
-	   parsed element should be a nested array
-	*/
-	if(*array_start == ARR_OPENING)
-	{
-		// copy the entire nested array into the chosen buffer
-		const char *nested_array_end = snaky_find_end_of_array(array_start);
-		if(!nested_array_end)
-		{
-			vl_log(context->logger, VL_ERROR, "No end of array found: '%s'!\n", array_start);
-			return 0;
-		}
-
-		size_t i = 0;
-		while(*array_start && array_start != nested_array_end)
-		{
-			if(sbuffer)
-			{
-				if(i + 1 >= sbuffer->size)
-				{
-					if(!snaky_realloc_str(context, sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
-						return 0;
-				}
-			}
-			else if(buffer && buffer_size > 0)
-				if(i + 1 >= buffer_size)
-					break;
-
-			char next = *array_start++;
-
-			if(sbuffer)
-				sbuffer->data[i++] = next;
-			else if(buffer && buffer_size > 0)
-				buffer[i++] = next;
-		}
-
-		if(sbuffer)
-			sbuffer->data[i] = '\0';
-		else if(buffer && buffer_size > 0)
-			buffer[i] = '\0';
-
-		// obtain next attribute pos
-		return_next_attrib_pos(array_origin, out_info);
-
-		return 1;
-	}
-
-	// parse current value until the next array elem delimiter is found
-	size_t i = 0;
-	while(*array_start && array_start != array_end && *array_start != ARR_ELEM_DELIM && *array_start != ARR_CLOSING)
-	{
-		// copy all the contents in this subregion of the array
-		if(sbuffer)
-		{
-			if(i + 1 >= sbuffer->size)
-			{
-				if(!snaky_realloc_str(context, sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
-					return 0;
-			}
-		}
-		else if(buffer && buffer_size > 0)
-			if(i + 1 >= buffer_size)
-				break;
-
-		// get next char in original string
-		char next = *array_start++;
-
-		if(sbuffer)
-			sbuffer->data[i++] = next;
-		else if(buffer && buffer_size > 0)
-			buffer[i++] = next;
-	}
-
-	if(sbuffer)
-		sbuffer->data[i] = '\0';
-	else if(buffer && buffer_size > 0)
-		buffer[i] = '\0';
-
-	// obtain next attribute pos (note that this is not the next element pos within the array, but the next attribute)
-	return_next_attrib_pos(array_origin, out_info);
-
-	return 1;
-}
 
 // either parse an array, string, object, or just any generic value
-static int parse_arr_str_obj_value(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int parse_str_obj_value(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
-	// determine if a nested attribute or string is given
-	if(*attribs_start == ARR_OPENING)
-	{
-		if(out_info)
-			out_info->data_type = SNAKY_ARRAY;
-		return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, snaky_find_end_of_array, out_info);
-	}
-	else if(*attribs_start == DOUBLE_QUOTE || *attribs_start == SINGLE_QUOTE)
+	if(*attribs_start == DOUBLE_QUOTE || *attribs_start == SINGLE_QUOTE)
 	{
 		if(out_info)
 			out_info->data_type = SNAKY_STRING;
@@ -1190,207 +783,7 @@ static int parse_target_attrib(snaky_context *context, const char *str_origin, c
 		return 0;
 	}
 
-	return parse_arr_str_obj_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, out_info);
-}
-// turn a multidimensional index into a linear index
-static int get_linear_index(snaky_context *context, const char *str_origin, const char **index_values, size_t num_indices, size_t *dimensions, size_t num_dimensions, size_t *out_index, char *out_error_msg_buf, size_t out_error_msg_buf_size)
-{
-	// default to index 0
-	*out_index = 0;
-
-	// make sure invalid array elements won't be read later
-	if(num_indices == 0 || num_indices > num_dimensions)
-	{
-		snprintf(out_error_msg_buf, out_error_msg_buf_size, "invalid number of indices or dimensions");
-		return 0;
-	}
-
-	// parse each individual index and add to final_index
-	size_t final_index = 0;
-	for(size_t i = 0; i < num_indices; ++i)
-	{
-		int idx = 0;
-		if(!exprium_eval(context->parser, index_values[i], EXPRIUM_INT, &idx))
-		{
-			snprintf(out_error_msg_buf, out_error_msg_buf_size, "failed to convert '%s' to an integer", index_values[i]);
-			return 0;
-		}
-
-		// TODO add a way to make sure 'idx' doesn't exceed the max index available (out of bounds error)
-		if(idx < 0)
-		{
-			snprintf(out_error_msg_buf, out_error_msg_buf_size, "index '%s' is negative", index_values[i]);
-			return 0;
-		}
-
-		if(dimensions[i] == 0)
-		{
-			snprintf(out_error_msg_buf, out_error_msg_buf_size, "invalid dimension count");
-			return 0;
-		}
-
-		if(final_index > (SIZE_MAX - (size_t) idx) / dimensions[i])
-		{
-			snprintf(out_error_msg_buf, out_error_msg_buf_size, "resolved index exceeds SIZE_MAX");
-			return 0;
-		}
-
-		final_index = final_index * dimensions[i] + (size_t) idx;
-	}
-
-	*out_index = final_index;
-	return 1;
-}
-// turn a linear index into a multidimensional index
-static int get_multidimensional_index(snaky_context *context, const char *str_origin, size_t index, size_t *dimensions, size_t num_dimensions, char *out_result, size_t out_result_size, char *out_error_msg_buf, size_t out_error_msg_buf_size)
-{
-	if(num_dimensions == 0 || !dimensions)
-	{
-		vl_log(context->logger, VL_ERROR, "Failed to parse linear index: invalid dimensions!\n");
-		out_result[0] = '\0';
-		return 0;
-	}
-
-	size_t indices[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-	size_t final_index = index;
-
-	for(size_t d = num_dimensions; d > 0; --d)
-	{
-		size_t dim_size = dimensions[d - 1];
-		if(dim_size == 0)
-		{
-			vl_log(context->logger, VL_ERROR, "Dimension size cannot be 0!\n");
-			return 0;
-		}
-
-		indices[d - 1] = final_index % dim_size;
-		final_index /= dim_size;
-	}
-
-	size_t pos = 0;
-	out_result[0] = '\0';
-	for(size_t d = 0; d < num_dimensions && pos < out_result_size; ++d)
-		pos += (size_t) snprintf(out_result + pos, out_result_size - pos, "[%zu]", indices[d]);
-
-	return 1;
-}
-static int parse_array_subscript(snaky_context *context, const char *const str_origin, const char *const array, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
-{
-	char index_values[SNAKY_MAX_ARR_DIMENSIONS][SNAKY_BUF_SIZE] = {0};
-	size_t num_indices = 0;
-
-	char index[SNAKY_BUF_SIZE] = {0};
-	size_t index_iter = 0;
-	for(const char *s = array; *s; ++s)
-	{
-		if(*s == ARR_OPENING)
-		{
-			s++;
-
-			while(*s && *s != ARR_CLOSING)
-			{
-				if(index_iter + 1 >= sizeof(index))
-					break;
-				index[index_iter++] = *s++;
-			}
-
-			index[index_iter] = '\0';
-
-			strcpy(index_values[num_indices++], index);
-
-			index_iter = 0;
-		}
-	}
-
-	if(num_indices > 0)
-	{
-		size_t actual_array_len = 0;
-		for(const char *s = array; *s; ++s)
-		{
-			if(*s == ARR_OPENING)
-				break;
-			actual_array_len++;
-		}
-
-		const char *index_values_ptr[num_indices];
-		for(size_t i = 0; i < num_indices; ++i)
-			index_values_ptr[i] = index_values[i];
-
-		size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-		size_t num_dimensions = 0;
-		if(!parse_dimensions(context, str_origin, array, actual_array_len, dimensions, &num_dimensions, out_info))
-			return 0;
-
-		// return array length
-		if(out_info)
-			obtain_array_len(dimensions, num_dimensions, out_info);
-
-		char error_msg_buf[SNAKY_BUF_SIZE] = {0};
-		size_t index = 0;
-		if(!get_linear_index(context, str_origin, index_values_ptr, num_indices, dimensions, num_dimensions, &index, error_msg_buf, sizeof(error_msg_buf)))
-		{
-			vl_log(context->logger, VL_ERROR, "Failed to parse index: %s for array '%s'!\n", error_msg_buf, array);
-			return 0;
-		}
-
-		// now find the array in the original string
-		for(const char *a = str_origin; *a; ++a)
-		{
-			if(strncmp(a, array, actual_array_len) == 0)
-			{
-				while(*a && *a != ARR_OPENING && strncmp(a, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-					a++;
-				if(!*a)
-				{
-					vl_log(context->logger, VL_ERROR, "Unexpected termination of string: '%s'!\n", array);
-					return 0;
-				}
-				if(strncmp(a, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) == 0)
-				{
-					vl_log(context->logger, VL_ERROR, "Array elements cannot be parsed yet, a nested attribute string was encountered: '%s'!\n", a);
-					return 0;
-				}
-
-				const char *array_start = a;
-
-				const char *array_end = snaky_find_end_of_array(array_start);
-				if(!array_end)
-				{
-					vl_log(context->logger, VL_ERROR, "No end of array found: '%s'!\n", array_start);
-					return 0;
-				}
-
-				int real_indices[num_indices];
-				for(size_t i = 0; i < num_indices; ++i)
-				{
-					if(!exprium_eval(context->parser, index_values[i], EXPRIUM_INT, &real_indices[i]) || real_indices[i] < 0)
-					{
-						vl_log(context->logger, VL_ERROR, "Failed to parse index: '%s'!\n", index_values[i]);
-						return 0;
-					}
-				}
-
-				const char *elem_start = NULL;
-				if(!find_array_element(array_start, array_end, real_indices, num_indices, 0, &elem_start))
-				{
-					vl_log(context->logger, VL_ERROR, "Failed to locate array element: '%s'!\n", array);
-					return 0;
-				}
-
-				if(!parse_array_element(context, str_origin, array_start, array_end, elem_start, sbuffer, buffer, buffer_size, out_info))
-				{
-					vl_log(context->logger, VL_ERROR, "Failed to parse array '%s' in string: '%s'!\n", array, str_origin);
-					return 0;
-				}
-
-				// as long as the element is another attribute, re-parse it
-				while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
-				return 1;
-			}
-		}
-	}
-
-	return 0;
+	return parse_str_obj_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, out_info);
 }
 static bool is_string(const char *str)
 {
@@ -1488,112 +881,114 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 	}
 
 	// see if any chained attribs were parsed
-	size_t curr_chained_attrib = 0;
 	snaky_attrib_info cursor_info = {0};
 	if(num_chained_attribs > 0)
 	{
-		// and if so, iterate over the string and find each chained attrib and parse until the final one is found
-		for(const char *p = start; *p; ++p)
+		// get the current chained attribute:
+		chained_attrib_iter = 0;
+		const char *chained_attrib = chained_attribs[chained_attrib_iter];
+		size_t chained_attrib_len = strlen(chained_attrib);
+
+		// iterate over the entire string
+		const char *p = start;
+		while(*p)
 		{
-			// when the number of chained attribs match, that means the last chained attrib was parsed successfully
-			if(curr_chained_attrib >= num_chained_attribs)
-				return 1;
-
-			const char *chained_attrib = chained_attribs[curr_chained_attrib];
-			size_t chained_attrib_len = strlen(chained_attrib);
-
-			// if the chained attrib uses an array subscript operator, parse accordingly
-			if(parse_array_subscript(context, origin, chained_attrib, sbuffer, buffer, buffer_size, out_info))
+			// see if the chained attrib is the self keyword
+			if(strcmp(chained_attrib, SELF_KEYWORD) == 0)
 			{
-				while(prepare_parse_target_attrib(context, origin, origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
-				return 1;
+				// the self keyword must be the first chained attrib
+				if(chained_attrib_iter != 0)
+				{
+					vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", SELF_KEYWORD, attrib_name);
+					return 0;
+				}
+
+				// reset chained_attrib_len to 0
+				chained_attrib_len = 0;
+
+				// when the self keyword is found, walk back to the very last object before the self keyword
+				while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
+					p--;
+
+				// now p points to the first instance of '{<' before the self keyword was found
+
+				// walk back until the '=' is found
+				while(p != origin && *p != '=')
+					p--;
+
+				// skip '='
+				p--;
+
+				snaky_skip_whitespace_reverse(origin, &p, NULL);
+
+				// now walk back until the first space character is found, and that is the new chained attrib replacing the self keyword
+				while(p != origin && !isspace(*p))
+				{
+					// the new chained_attrib_len becomes the actual object's name
+					chained_attrib_len++;
+					p--;
+				}
+				// add one to go back to the first char in the attrib name
+				p++;
+
+				// go to the next chained attrib on the next iteration
+				chained_attrib_iter++;
+				if(chained_attrib_iter >= num_chained_attribs)
+					return 1;
+				chained_attrib = chained_attribs[chained_attrib_iter];
+				chained_attrib_len = strlen(chained_attrib);
+			}
+			else if(strcmp(chained_attrib, PARENT_KEYWORD) == 0)
+			{
+				// reset chained_attrib_len to 0
+				chained_attrib_len = 0;
+
+				// when the parent keyword is found, walk back to the 2nd last object before the parent keyword
+				while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
+					p--;
+				if(p == origin)
+				{
+					vl_log(context->logger, VL_ERROR, "Cannot access a parent object in this string: '%s'!\n", origin);
+					return 0;
+				}
+				p--;
+				while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
+					p--;
+
+				// now p points to the 2nd last '{<' before the parent keyword was found
+
+				// walk back until the '=' is found
+				while(p != origin && *p != '=')
+					p--;
+
+				// skip '='
+				p--;
+
+				snaky_skip_whitespace_reverse(origin, &p, NULL);
+
+				// now walk back until the first space character is found, and that is the new chained attrib replacing the parent keyword
+				while(p != origin && !isspace(*p))
+				{
+					// the new chained_attrib_len becomes the parent's name
+					chained_attrib_len++;
+					p--;
+				}
+				// add one to go back to the first char in the parent name
+				p++;
+
+				// go to the next chained attrib on the next iteration
+				chained_attrib_iter++;
+				if(chained_attrib_iter >= num_chained_attribs)
+					return 1;
+				chained_attrib = chained_attribs[chained_attrib_iter];
+				chained_attrib_len = strlen(chained_attrib);
 			}
 
-			// when the chained attrib is encountered:
+			// match current word at p to the chained attrib:
 			if(match_word(&p, chained_attrib, chained_attrib_len))
 			{
-				// see if the chained attrib is the self keyword
-				if(strcmp(chained_attrib, SELF_KEYWORD) == 0)
-				{
-					// the self keyword must be the first chained attrib
-					if(curr_chained_attrib != 0)
-					{
-						vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", SELF_KEYWORD, attrib_name);
-						return 0;
-					}
-
-					// reset chained_attrib_len to 0
-					chained_attrib_len = 0;
-
-					// when the self keyword is found, walk back to the very last object before the self keyword
-					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-						p--;
-
-					// now p points to the first instance of '{<' before the self keyword was found
-
-					// walk back until the '=' is found
-					while(p != origin && *p != '=')
-						p--;
-
-					// skip '='
-					p--;
-
-					snaky_skip_whitespace_reverse(origin, &p, NULL);
-
-					// now walk back until the first space character is found, and that is the new chained attrib replacing the self keyword
-					while(p != origin && !isspace(*p))
-					{
-						// the new chained_attrib_len becomes the actual object's name
-						chained_attrib_len++;
-						p--;
-					}
-					// add one to go back to the first char in the attrib name
-					p++;
-				}
-				else if(strcmp(chained_attrib, PARENT_KEYWORD) == 0)
-				{
-					// reset chained_attrib_len to 0
-					chained_attrib_len = 0;
-
-					// when the parent keyword is found, walk back to the 2nd last object before the parent keyword
-					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-						p--;
-					if(p == origin)
-					{
-						vl_log(context->logger, VL_ERROR, "Cannot access a parent object in this string: '%s'!\n", origin);
-						return 0;
-					}
-					p--;
-					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-						p--;
-
-					// now p points to the 2nd last '{<' before the parent keyword was found
-
-					// walk back until the '=' is found
-					while(p != origin && *p != '=')
-						p--;
-
-					// skip '='
-					p--;
-
-					snaky_skip_whitespace_reverse(origin, &p, NULL);
-
-					// now walk back until the first space character is found, and that is the new chained attrib replacing the parent keyword
-					while(p != origin && !isspace(*p))
-					{
-						// the new chained_attrib_len becomes the parent's name
-						chained_attrib_len++;
-						p--;
-					}
-					// add one to go back to the first char in the parent name
-					p++;
-				}
-
 				// obtain attrib info:
-				obtain_pre_value_info(p, out_info);
-
-				// move to next chained attrib in the list of chained attribs
-				curr_chained_attrib++;
+				obtain_pre_value_info(p, out_info ? out_info : &cursor_info);
 
 				// move p to end of the current chained attrib
 				p += chained_attrib_len;
@@ -1610,7 +1005,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 					p++;
 					snaky_skip_whitespace(&p, NULL);
 
-					if(!parse_arr_str_obj_value(context, origin, p, sbuffer, buffer, buffer_size, out_info ? out_info : &cursor_info))
+					if(!parse_str_obj_value(context, origin, p, sbuffer, buffer, buffer_size, out_info ? out_info : &cursor_info))
 					{
 						vl_log(context->logger, VL_ERROR, "Failed to parse chained attribute: '%s' in string: '%s'!\n", chained_attrib, origin);
 						return 0;
@@ -1625,16 +1020,18 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 					vl_log(context->logger, VL_ERROR, "Unexpected termination of string! Failed to find chained attribute '%s' in string: '%s'!\n", chained_attrib, origin);
 					return 0;
 				}
+
+				// go to the next chained attrib on the next iteration
+				chained_attrib_iter++;
+				if(chained_attrib_iter >= num_chained_attribs)
+					return 1;
+				chained_attrib = chained_attribs[chained_attrib_iter];
+				chained_attrib_len = strlen(chained_attrib);
 			}
+
+			p++;
 		}
-
-		return 0;
-	}
-
-	// see if user searching for a value within an array (requires '[N]' in 'attrib_name')
-	if(parse_array_subscript(context, origin, attrib_name, sbuffer, buffer, buffer_size, out_info))
-	{
-		while(prepare_parse_target_attrib(context, origin, origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
+		// TODO return 0 or 1, or don't return at all?
 		return 1;
 	}
 
@@ -1798,7 +1195,7 @@ static int parse_attrib(snaky_context *context, const char *str_origin, const ch
 		return 0;
 	}
 
-	return parse_arr_str_obj_value(context, str_origin, attribs_start, value_str, value_buffer, value_buffer_size, out_info);
+	return parse_str_obj_value(context, str_origin, attribs_start, value_str, value_buffer, value_buffer_size, out_info);
 }
 static int prepare_parse_attrib(snaky_context *context, const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
@@ -2542,7 +1939,7 @@ int snaky_export_attribs(snaky_context *context, const char *str)
 
 	return 0;
 }
-int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, size_t num_elems, size_t elem_size, void *out_value, snaky_attrib_info *out_info)
+int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, void *out_value, size_t out_value_size, snaky_attrib_info *out_info)
 {
 	if(!context || !context->logger)
 		return 0;
@@ -2550,64 +1947,38 @@ int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, 
 	char target_attrib_buf[SNAKY_BUF_SIZE * 2] = {0};
 	char buf[SNAKY_BUF_SIZE] = {0};
 
-	for(size_t i = 0; i < num_elems; ++i)
+	// the query starts out as the attribute name the user gave
+	const char *query = attrib_name;
+
+	/*
+	   the 'query' pointer needs to be converted to a pointer pos within the original attribute string.
+
+	   to do so, a snaky_attrib_info struct needs to be populated so the 'name_pos' field can be read.
+	*/
+	snaky_attrib_info alt_info = {0};
+	snaky_read_target_attrib_buf(context, origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
+
+	if(snaky_read_target_attrib_buf(context, origin, start, query, buf, sizeof(buf), out_info))
 	{
-		// the query starts out as the attribute name the user gave
-		const char *query = attrib_name;
+		int success = 0;
 
-		// if the value is an array (more than one element):
-		if(num_elems > 1)
+		/*
+		   special case for SNAKY_STRING because exprium_eval(...) does
+		   not work for the SNAKY_STRING data type
+		*/
+		if(data_type == SNAKY_STRING)
 		{
-			// change the query to obtain each value in the array:
-			char result_index[SNAKY_BUF_SIZE] = {0};
-			size_t dimensions[SNAKY_MAX_ARR_DIMENSIONS] = {0};
-			size_t num_dimensions = 0;
-
-			/*
-			   the 'query' pointer needs to be converted to a pointer pos within the original attribute string.
-
-			   to do so, a snaky_attrib_info struct needs to be populated so the 'name_pos' field can be read.
-			*/
-			snaky_attrib_info alt_info = {0};
-			snaky_read_target_attrib_buf(context, origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
-
-			if(!parse_dimensions(context, origin, out_info ? out_info->name_pos : alt_info.name_pos, out_info ? out_info->name_len : alt_info.name_len, dimensions, &num_dimensions, out_info))
-				return 0;
-			if(!get_multidimensional_index(context, origin, i, dimensions, num_dimensions, result_index, sizeof(result_index), NULL, 0))
-				return 0;
-
-			// return array length
-			if(out_info)
-				obtain_array_len(dimensions, num_dimensions, out_info);
-
-			// append the subscript operator to the query
-			snprintf(target_attrib_buf, sizeof(target_attrib_buf), "%s%s", attrib_name, result_index);
-			query = target_attrib_buf;
+			strncpy((char*) out_value, buf, out_value_size - 1);
+			((char*) out_value)[out_value_size - 1] = '\0';
+			success = 1;
 		}
+		else
+			success = exprium_eval(context->parser, buf, data_type, out_value);
 
-		if(snaky_read_target_attrib_buf(context, origin, start, query, buf, sizeof(buf), out_info))
+		if(!success)
 		{
-			void *value = ((char*) out_value) + (i * elem_size);
-			int success = 0;
-
-			/*
-			   special case for SNAKY_STRING because exprium_eval(...) does
-			   not work for the SNAKY_STRING data type
-			*/
-			if(data_type == SNAKY_STRING)
-			{
-				strncpy((char*) value, buf, elem_size - 1);
-				((char*) value)[elem_size - 1] = '\0';
-				success = 1;
-			}
-			else
-				success = exprium_eval(context->parser, buf, data_type, value);
-
-			if(!success)
-			{
-				vl_log(context->logger, VL_ERROR, "Failed to parse value: '%s'!\n", attrib_name);
-				return 0;
-			}
+			vl_log(context->logger, VL_ERROR, "Failed to parse value: '%s'!\n", attrib_name);
+			return 0;
 		}
 	}
 
@@ -2637,9 +2008,6 @@ int snaky_parse_data_type(snaky_context *context, unsigned int data_type, char *
 			break;
 		case EXPRIUM_DOUBLE:
 			snprintf(buffer, buffer_size, "double");
-			break;
-		case SNAKY_ARRAY:
-			snprintf(buffer, buffer_size, "array");
 			break;
 		case SNAKY_STRING:
 			snprintf(buffer, buffer_size, "string");
@@ -2675,11 +2043,7 @@ int snaky_read_object(snaky_context *context, const char *origin, const char *st
 			return 0;
 		}
 
-		// if the field's count is 0, set to 1 as default
-		if(field->count == 0)
-			field->count = 1;
-
-		if(!snaky_parse_target_attrib_value(context, origin, start, field->name, field->data_type, field->count, field->size, target_struct + field->offset, out_info))
+		if(!snaky_parse_target_attrib_value(context, origin, start, field->name, field->data_type, target_struct + field->offset, field->size, out_info))
 			return 0;
 	}
 

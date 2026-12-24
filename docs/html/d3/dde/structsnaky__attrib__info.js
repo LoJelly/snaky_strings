@@ -1,6 +1,5 @@
 var structsnaky__attrib__info =
 [
-    [ "array_len", "d3/dde/structsnaky__attrib__info.html#aff811aff2f21d5732d54effbcfe333d5", null ],
     [ "data_type", "d3/dde/structsnaky__attrib__info.html#a20ce3aceb186ccad2d6dcf3f3a221c16", null ],
     [ "name_len", "d3/dde/structsnaky__attrib__info.html#a1ddc39df660a6a476cdf3f77cb33beaa", null ],
     [ "name_pos", "d3/dde/structsnaky__attrib__info.html#a30f14b97cbcf1579b42fdc40cebc6330", null ],

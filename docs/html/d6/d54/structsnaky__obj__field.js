@@ -1,6 +1,5 @@
 var structsnaky__obj__field =
 [
-    [ "count", "d6/d54/structsnaky__obj__field.html#a6daeed1cfbaa70257d71cb7d1d286374", null ],
     [ "data_type", "d6/d54/structsnaky__obj__field.html#a015745216b721f61e35554e462978e64", null ],
     [ "name", "d6/d54/structsnaky__obj__field.html#aa6d6f08d4d1c9394e78a52c941e4eb46", null ],
     [ "offset", "d6/d54/structsnaky__obj__field.html#a16956eeec65a67af09010083032532ee", null ],

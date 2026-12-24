@@ -11,7 +11,6 @@ var snaky__strings_8h =
     [ "SNAKY_BUF_SIZE", "da/dd1/snaky__strings_8h.html#a26ce81d4b8ca3d84c65135bf4fb3bebe", null ],
     [ "SNAKY_INVALID", "da/dd1/snaky__strings_8h.html#a7db518e3bd70204b90a35f4ca01e1bbf", null ],
     [ "SNAKY_MAX_ARGS", "da/dd1/snaky__strings_8h.html#a4c8275b906421b1dbca9e37b450cc4b9", null ],
-    [ "SNAKY_MAX_ARR_DIMENSIONS", "da/dd1/snaky__strings_8h.html#a20eca8befa8c0866852bfd37192c8f9f", null ],
     [ "SNAKY_MAX_CHAINED_ATTRIBS", "da/dd1/snaky__strings_8h.html#ac2c1f59110e3461e405e7d35e5ccc270", null ],
     [ "SNAKY_MAX_LINE_LEN", "da/dd1/snaky__strings_8h.html#acf41459d0a61383a0a8cd68c1a1d830d", null ],
     [ "SNAKY_UNDEF", "da/dd1/snaky__strings_8h.html#a1d0f480a1f9fe53547ddc5f82a16d843", null ],
@@ -26,7 +25,6 @@ var snaky__strings_8h =
     [ "snaky_obj_field", "da/dd1/snaky__strings_8h.html#a8701e211b154d80c12302e43657d35be", null ],
     [ "snaky_string", "da/dd1/snaky__strings_8h.html#a0a845ed78a212be7645296168076dc10", null ],
     [ "snaky_data_type", "da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3b", [
-      [ "SNAKY_ARRAY", "da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3ba3e0eac9716de3dd625e843ccc0986d45", null ],
       [ "SNAKY_STRING", "da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3bae285018080e00a6675669d012eac782b", null ],
       [ "SNAKY_OBJECT", "da/dd1/snaky__strings_8h.html#a928561b306efa10e97e0b0879ae8fe3ba91a38b118331d4faaee17f97c925cced", null ]
     ] ],
@@ -50,7 +48,6 @@ var snaky__strings_8h =
     [ "snaky_destroy_attrib_list", "da/dd1/snaky__strings_8h.html#a5fd77b75ab2dece67e46c12e2c149837", null ],
     [ "snaky_export_attribs", "da/dd1/snaky__strings_8h.html#aba70e1aa48c0067fc77574795e5ab07e", null ],
     [ "snaky_file_exists", "da/dd1/snaky__strings_8h.html#a231d78ddb66ab2ce2af01180c115c86b", null ],
-    [ "snaky_find_end_of_array", "da/dd1/snaky__strings_8h.html#ad24df55249971f1dde07e99effd1e45b", null ],
     [ "snaky_find_end_of_attribs", "da/dd1/snaky__strings_8h.html#a8ebfaddd371284a79bcb860800db82c3", null ],
     [ "snaky_free_str", "da/dd1/snaky__strings_8h.html#adb38569f47ba4eec3a420e19f256fcb6", null ],
     [ "snaky_generate_attrib_list", "da/dd1/snaky__strings_8h.html#a22640e4bd097d6cce824cfe43322ac77", null ],
@@ -60,7 +57,7 @@ var snaky__strings_8h =
     [ "snaky_goto_attrib", "da/dd1/snaky__strings_8h.html#ab0a631df25d2e8e2580b69fe77bc06d8", null ],
     [ "snaky_goto_label", "da/dd1/snaky__strings_8h.html#a257b9b23f09b67af4ec7885520eaa4ac", null ],
     [ "snaky_parse_data_type", "da/dd1/snaky__strings_8h.html#af522052e709b95f967d058d3f6de232b", null ],
-    [ "snaky_parse_target_attrib_value", "da/dd1/snaky__strings_8h.html#afec7c78b42b82dfd6366de8690c89504", null ],
+    [ "snaky_parse_target_attrib_value", "da/dd1/snaky__strings_8h.html#a27cc8144744f813a5534970bf10bfb17", null ],
     [ "snaky_prepare_str", "da/dd1/snaky__strings_8h.html#a5ea80df74ab38056db5753a4a5b42837", null ],
     [ "snaky_read_attrib_buf", "da/dd1/snaky__strings_8h.html#a47bbfccb208cfdad668bee424e1d74e7", null ],
     [ "snaky_read_attrib_str", "da/dd1/snaky__strings_8h.html#a511ad041a943f39b8034adbe25db1338", null ],
