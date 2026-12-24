@@ -689,6 +689,13 @@ static int parse_dimensions(snaky_context *context, const char *str_origin, cons
 	// start at the first char in the array's name (using out_info or the argument given)
 	const char *array_start = out_info ? out_info->name_pos : attrib_name_pos;
 	const char *p = array_start;
+	// check for NULL
+	if(!p)
+	{
+		vl_log(context->logger, VL_ERROR, "Failed to parse dimensions, the array starting position is NULL!\n");
+		return 0;
+	}
+
 	while(*p && *p != ARR_OPENING)
 		p++;
 	snaky_skip_whitespace(&p, NULL);
