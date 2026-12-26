@@ -36,8 +36,8 @@
 #define DOUBLE_QUOTE '"'
 #define SINGLE_QUOTE '\''
 
-#define SELF_KEYWORD "SELF"
-#define PARENT_KEYWORD "PARENT"
+#define THIS_KEYWORD "#this"
+#define PARENT_KEYWORD "#parent"
 
 snaky_context *snaky_create()
 {
@@ -73,7 +73,7 @@ snaky_context *snaky_create()
 		return NULL;
 	}
 
-	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context successfully initialized!\n");
+	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context (%p) successfully initialized!\n", context);
 
 	return context;
 }
@@ -114,7 +114,7 @@ snaky_context *snaky_create_custom_config(vl_config *config)
 		return NULL;
 	}
 
-	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context successfully initialized!\n");
+	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context (%p) successfully initialized!\n", context);
 
 	return context;
 }
@@ -123,7 +123,7 @@ void snaky_destroy(snaky_context *context)
 	if(!context)
 		return;
 
-	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context successfully destroyed!\n");
+	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context (%p) successfully destroyed!\n", context);
 
 	exprium_destroy(context->parser);
 	vl_destroy(context->logger);
@@ -629,7 +629,7 @@ static void collect_word(const char *str, char *buf, size_t buf_size)
 	size_t i = 0;
 	while(*str && *str != DATA_TYPE_ASSIGNMENT && !isspace(*str))
 	{
-		if(i + 1 >= buf_size)
+		if(i >= buf_size - 1)
 			break;
 		buf[i++] = *str++;
 	}
@@ -685,14 +685,14 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 	{
 		if(sbuffer)
 		{
-			if(i + 1 >= sbuffer->size)
+			if(i >= sbuffer->size - 1)
 			{
 				if(!snaky_realloc_str(context, sbuffer, sbuffer->size + STR_CAPACITY_INCREASE))
 					return 0;
 			}
 		}
 		else if(buffer && buffer_size > 0)
-			if(i + 1 >= buffer_size)
+			if(i >= buffer_size - 1)
 				break;
 
 		char next = *value_start++;
@@ -719,7 +719,7 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 	return 1;
 }
 
-// either parse an array, string, object, or just any generic value
+// either parse an string, object, or just any generic value
 static int parse_str_obj_value(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	if(*attribs_start == DOUBLE_QUOTE || *attribs_start == SINGLE_QUOTE)
@@ -819,7 +819,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 	bool at_least_one_chained_attrib_found = false;
 	for(const char *p = attrib_name; *p; ++p)
 	{
-		if(chained_attrib_iter + 1 >= sizeof(chained_attrib))
+		if(chained_attrib_iter >= sizeof(chained_attrib) - 1)
 			break;
 
 		// if a space is found, stop parsing chained attribs (chained attribs must be chained together with no whitespace)
@@ -894,12 +894,12 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 		while(*p)
 		{
 			// see if the chained attrib is the self keyword
-			if(strcmp(chained_attrib, SELF_KEYWORD) == 0)
+			if(strcmp(chained_attrib, THIS_KEYWORD) == 0)
 			{
 				// the self keyword must be the first chained attrib
 				if(chained_attrib_iter != 0)
 				{
-					vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", SELF_KEYWORD, attrib_name);
+					vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", THIS_KEYWORD, attrib_name);
 					return 0;
 				}
 
@@ -1031,7 +1031,14 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 
 			p++;
 		}
-		// TODO return 0 or 1, or don't return at all?
+
+		// if more chained attribs need to be parsed, then the function failed
+		if(chained_attrib_iter < num_chained_attribs)
+		{
+			vl_log(context->logger, VL_ERROR, "Unknown chained attribute: '%s'!\n", chained_attrib);
+			return 0;
+		}
+
 		return 1;
 	}
 
@@ -1130,7 +1137,7 @@ static int parse_attrib(snaky_context *context, const char *str_origin, const ch
 	{
 		if(name_str)
 		{
-			if(i + 1 >= name_str->size)
+			if(i >= name_str->size - 1)
 			{
 				if(!snaky_realloc_str(context, name_str, name_str->size + STR_CAPACITY_INCREASE))
 					return 0;
@@ -1138,7 +1145,7 @@ static int parse_attrib(snaky_context *context, const char *str_origin, const ch
 		}
 		else if(name_buffer && name_buffer_size > 0)
 		{
-			if(i + 1 >= name_buffer_size)
+			if(i >= name_buffer_size - 1)
 			{
 				vl_log(context->logger, VL_WARNING, "Name buffer isn't large enough: size = %zu!\n", name_buffer_size);
 				break;
@@ -1317,12 +1324,12 @@ static int add_attrib(snaky_context *context, snaky_string *sbuffer, char *buffe
 
 	if(sbuffer)
 	{
-		if(new_total_len + 1 >= sbuffer->size && !snaky_realloc_str(context, sbuffer, new_total_len + 1))
+		if(new_total_len >= sbuffer->size - 1 && !snaky_realloc_str(context, sbuffer, new_total_len + 1))
 			return 0;
 	}
 	else if(buffer && buffer_size > 0)
 	{
-		if(new_total_len + 1 >= buffer_size)
+		if(new_total_len >= buffer_size - 1)
 			return 0;
 	}
 
@@ -1526,12 +1533,12 @@ static int set_attrib(snaky_context *context, snaky_string *sbuffer, char *buffe
 			if(sbuffer)
 			{
 				// increase snaky_string size by (new_len - curr_len)
-				if(new_total_len + 1 >= sbuffer->size && !snaky_realloc_str(context, sbuffer, sbuffer->size + (new_len - curr_len)))
+				if(new_total_len >= sbuffer->size - 1 && !snaky_realloc_str(context, sbuffer, sbuffer->size + (new_len - curr_len)))
 					return 0;
 			}
 			else if(buffer && buffer_size > 0)
 			{
-				if(new_total_len + 1 >= buffer_size)
+				if(new_total_len >= buffer_size - 1)
 					return 0;
 			}
 		}
@@ -2101,7 +2108,7 @@ int snaky_read_file_buf(snaky_context *context, const char *file_path, char *buf
 		{
 			total_size += strlen(read);
 
-			if(total_size + 1 >= buffer_size)
+			if(total_size >= buffer_size - 1)
 				break;
 
 			// append contents to user's buffer
@@ -2203,7 +2210,7 @@ int snaky_read_file_str(snaky_context *context, const char *file_path, snaky_str
 			total_size += strlen(read);
 
 			// use strlen(read) * 2 to decrease number of reallocations
-			if(total_size + 1 >= str->size && !snaky_realloc_str(context, str, str->size + (strlen(read) * 2)))
+			if(total_size >= str->size - 1 && !snaky_realloc_str(context, str, str->size + (strlen(read) * 2)))
 				return 0;
 
 			// append contents to string
@@ -2656,7 +2663,7 @@ int snaky_get_next_line(char **cursor, char *buffer, size_t buffer_size)
 
 	// walk until a '\n' is found
 	size_t i = 0;
-	while(**cursor && **cursor != '\n' && i + 1 < buffer_size)
+	while(**cursor && **cursor != '\n' && i < buffer_size - 1)
 		buffer[i++] = *(*cursor)++;
 
 	buffer[i] = '\0';
