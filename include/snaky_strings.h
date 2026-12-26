@@ -861,11 +861,10 @@ SNAKY_API int snaky_export_attribs(snaky_context *context, const char *str);
   @param attrib_name The name of the attribute to parse
   the value of.
   @param data_type The type of the element(s) being parsed.
+  Note: SNAKY_STRING works here, but not SNAKY_OBJECT.
   @param elem_size The size of each element being parsed.
   @param out_value The block of memory where the parsed
   values should be placed.
-  @param out_value_size The total size in bytes that the
-  object behind 'out_value' takes up.
   @param out_info A pointer to a snaky_attrib_info struct.
 
   @return 1 on success, 0 on failure.

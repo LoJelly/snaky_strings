@@ -1,3 +1,8 @@
 {<
-	example_arr = {< id1 = 0; id2 = 1; id3 = 2; >};
+	obj =
+	{<
+		x:uint = 8283;
+		y:uint = 2;
+		z:uint = pow(x, y);
+	>};
 >};

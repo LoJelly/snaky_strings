@@ -31,6 +31,7 @@
 #define DATA_TYPE_ASSIGNMENT ':'
 
 #define CHAINED_ATTRIB_DELIM '.'
+#define SPECIAL_VAR_ACCESS '#'
 
 // strings can be created using "string" or 'string'
 #define DOUBLE_QUOTE '"'
@@ -585,8 +586,12 @@ static void return_next_attrib_pos(const char *attribs_start, snaky_attrib_info 
 		// first move past the end of the current one
 		if(*attribs_start == ATTRIB_DELIM)
 			attribs_start++;
+		else if(strncmp(attribs_start, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) == 0)
+			attribs_start += ATTRIB_STRING_OPENING_LEN;
+
 		// skip any whitespace
 		snaky_skip_whitespace(&attribs_start, NULL);
+
 		// then that marks the beginning of the very next attribute
 		if(*attribs_start)
 			out_info->next_attrib_pos = attribs_start;
@@ -678,6 +683,9 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 	{
 		out_info->value_start_pos = value_start;
 		out_info->value_end_pos = end_pos;
+
+		// use the absolute beginning of the current attribute to learn where the next one starts:
+		return_next_attrib_pos(value_start, out_info);
 	}
 
 	size_t i = 0;
@@ -711,10 +719,7 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 	// see if trailing whitespace should be removed from value (example: "..., end_value = 827    >")
 	trim_trailing_whitespace_from_value(sbuffer, buffer);
 
-	// if next start pos queried, return it
-	return_next_attrib_pos(value_start, out_info);
-
-	// as long as the value returned is another attribute, re-parse it
+	// as long as the value returned is another attribute, re-parse it:
 	while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
 	return 1;
 }
@@ -807,7 +812,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 		return 0;
 
 	// see if resolved attrib name is invalid (starts with number of symbol)
-	if(!isalpha(*attrib_name) && !is_string(attrib_name))
+	if((!isalpha(*attrib_name) && *attrib_name != SPECIAL_VAR_ACCESS) && !is_string(attrib_name))
 		return 0;
 
 	// see if user is trying to find a nested attribute :
@@ -816,17 +821,12 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 
 	char chained_attrib[SNAKY_BUF_SIZE] = {0};
 	size_t chained_attrib_iter = 0;
-	bool at_least_one_chained_attrib_found = false;
-	for(const char *p = attrib_name; *p; ++p)
+	for(const char *p = attrib_name; *p && chained_attrib_iter < sizeof(chained_attrib) - 1; ++p)
 	{
-		if(chained_attrib_iter >= sizeof(chained_attrib) - 1)
-			break;
-
 		// if a space is found, stop parsing chained attribs (chained attribs must be chained together with no whitespace)
 		if(isspace(*p))
 		{
 			// reset all chained attrib data just in case some were already parsed
-			at_least_one_chained_attrib_found = false;
 			num_chained_attribs = 0;
 			break;
 		}
@@ -850,8 +850,44 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 			// reset data for next chained attrib
 			chained_attrib_iter = 0;
 
-			// signal that at least one period was found
-			at_least_one_chained_attrib_found = true;
+			continue;
+		}
+
+		// check for a '#' which means the current chained attrib has ended, and a new one begins
+		if(*p == SPECIAL_VAR_ACCESS)
+		{
+			// if no more rows, error out
+			if(num_chained_attribs >= SNAKY_MAX_CHAINED_ATTRIBS)
+			{
+				vl_log(context->logger, VL_ERROR, "Max number of chained attributes reached: '%s'!\n", attrib_name);
+				return 0;
+			}
+
+			// end the current chained attrib
+			chained_attrib[chained_attrib_iter] = '\0';
+			// add it (ONLY IF IT HAS ANY CHARACTERS IN IT; if the first char in the attrib name is the '#', then this results in an empty attribute being saved in the array!)
+			if(strlen(chained_attrib) > 0)
+				strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
+			// reset counter
+			chained_attrib_iter = 0;
+
+			// before the new one is added, recheck if there's space for it
+			if(num_chained_attribs >= SNAKY_MAX_CHAINED_ATTRIBS)
+			{
+				vl_log(context->logger, VL_ERROR, "Max number of chained attributes reached: '%s'!\n", attrib_name);
+				return 0;
+			}
+
+			// save the new chained attrib starting with the '#'
+			chained_attrib[chained_attrib_iter++] = *p++;
+			// save all chars after the '#' until another '.' or '#' or '\0' is reached
+			while(*p && *p != CHAINED_ATTRIB_DELIM && *p != SPECIAL_VAR_ACCESS && chained_attrib_iter < sizeof(chained_attrib) - 1)
+				chained_attrib[chained_attrib_iter++] = *p++;
+
+			// save that one in the array as well
+			chained_attrib[chained_attrib_iter] = '\0';
+			strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
+			chained_attrib_iter = 0;
 
 			continue;
 		}
@@ -860,7 +896,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 		chained_attrib[chained_attrib_iter++] = *p;
 
 		// if the next char is the null terminator and at least one other field was found, end the last chained attrib
-		if(*(p + 1) == '\0' && at_least_one_chained_attrib_found)
+		if(*(p + 1) == '\0' && num_chained_attribs > 0)
 		{
 			// same logic as for when the '.' is found:
 
@@ -876,7 +912,8 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 
 			chained_attrib_iter = 0;
 
-			continue;
+			// break out right now because the string is about to end anyways
+			break;
 		}
 	}
 
@@ -886,117 +923,102 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 	{
 		// get the current chained attribute:
 		chained_attrib_iter = 0;
-		const char *chained_attrib = chained_attribs[chained_attrib_iter];
+		const char *chained_attrib_ptr = chained_attribs[chained_attrib_iter];
 		size_t chained_attrib_len = strlen(chained_attrib);
 
 		// iterate over the entire string
 		const char *p = start;
 		while(*p)
 		{
-			// see if the chained attrib is the self keyword
-			if(strcmp(chained_attrib, THIS_KEYWORD) == 0)
+			if(match_word(&p, chained_attrib_ptr, chained_attrib_len))
 			{
-				// the self keyword must be the first chained attrib
-				if(chained_attrib_iter != 0)
+				// see if the chained attrib is the self keyword
+				if(strcmp(chained_attrib_ptr, THIS_KEYWORD) == 0)
 				{
-					vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", THIS_KEYWORD, attrib_name);
-					return 0;
+					// the self keyword must be the first chained attrib
+					if(chained_attrib_iter != 0)
+					{
+						vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", THIS_KEYWORD, attrib_name);
+						return 0;
+					}
+
+					// reset chained_attrib_len to 0
+					chained_attrib_len = 0;
+
+					// when the self keyword is found, walk back to the very last object before the self keyword
+					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
+						p--;
+
+					// now p points to the first instance of '{<' before the self keyword was found
+
+					// walk back until the '=' is found
+					while(p != origin && *p != '=')
+						p--;
+
+					// skip '='
+					p--;
+
+					snaky_skip_whitespace_reverse(origin, &p, NULL);
+
+					// now walk back until the first space character is found, and that is the new chained attrib replacing the self keyword
+					while(p != origin && !isspace(*p))
+					{
+						// the new chained_attrib_len becomes the actual object's name
+						chained_attrib_len++;
+						p--;
+					}
+					// add one to go back to the first char in the attrib name
+					p++;
+				}
+				else if(strcmp(chained_attrib_ptr, PARENT_KEYWORD) == 0)
+				{
+					// reset chained_attrib_len to 0
+					chained_attrib_len = 0;
+
+					// when the parent keyword is found, walk back to the 2nd last object before the parent keyword
+					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
+						p--;
+					if(p == origin)
+					{
+						vl_log(context->logger, VL_ERROR, "Cannot access a parent object in this string: '%s'!\n", origin);
+						return 0;
+					}
+					p--;
+					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
+						p--;
+
+					// now p points to the 2nd last '{<' before the parent keyword was found
+
+					// walk back until the '=' is found
+					while(p != origin && *p != '=')
+						p--;
+
+					// skip '='
+					p--;
+
+					snaky_skip_whitespace_reverse(origin, &p, NULL);
+
+					// now walk back until the first space character is found, and that is the new chained attrib replacing the parent keyword
+					while(p != origin && !isspace(*p))
+					{
+						// the new chained_attrib_len becomes the parent's name
+						chained_attrib_len++;
+						p--;
+					}
+					// add one to go back to the first char in the parent name
+					p++;
 				}
 
-				// reset chained_attrib_len to 0
-				chained_attrib_len = 0;
-
-				// when the self keyword is found, walk back to the very last object before the self keyword
-				while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-					p--;
-
-				// now p points to the first instance of '{<' before the self keyword was found
-
-				// walk back until the '=' is found
-				while(p != origin && *p != '=')
-					p--;
-
-				// skip '='
-				p--;
-
-				snaky_skip_whitespace_reverse(origin, &p, NULL);
-
-				// now walk back until the first space character is found, and that is the new chained attrib replacing the self keyword
-				while(p != origin && !isspace(*p))
-				{
-					// the new chained_attrib_len becomes the actual object's name
-					chained_attrib_len++;
-					p--;
-				}
-				// add one to go back to the first char in the attrib name
-				p++;
-
-				// go to the next chained attrib on the next iteration
-				chained_attrib_iter++;
-				if(chained_attrib_iter >= num_chained_attribs)
-					return 1;
-				chained_attrib = chained_attribs[chained_attrib_iter];
-				chained_attrib_len = strlen(chained_attrib);
-			}
-			else if(strcmp(chained_attrib, PARENT_KEYWORD) == 0)
-			{
-				// reset chained_attrib_len to 0
-				chained_attrib_len = 0;
-
-				// when the parent keyword is found, walk back to the 2nd last object before the parent keyword
-				while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-					p--;
-				if(p == origin)
-				{
-					vl_log(context->logger, VL_ERROR, "Cannot access a parent object in this string: '%s'!\n", origin);
-					return 0;
-				}
-				p--;
-				while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-					p--;
-
-				// now p points to the 2nd last '{<' before the parent keyword was found
-
-				// walk back until the '=' is found
-				while(p != origin && *p != '=')
-					p--;
-
-				// skip '='
-				p--;
-
-				snaky_skip_whitespace_reverse(origin, &p, NULL);
-
-				// now walk back until the first space character is found, and that is the new chained attrib replacing the parent keyword
-				while(p != origin && !isspace(*p))
-				{
-					// the new chained_attrib_len becomes the parent's name
-					chained_attrib_len++;
-					p--;
-				}
-				// add one to go back to the first char in the parent name
-				p++;
-
-				// go to the next chained attrib on the next iteration
-				chained_attrib_iter++;
-				if(chained_attrib_iter >= num_chained_attribs)
-					return 1;
-				chained_attrib = chained_attribs[chained_attrib_iter];
-				chained_attrib_len = strlen(chained_attrib);
-			}
-
-			// match current word at p to the chained attrib:
-			if(match_word(&p, chained_attrib, chained_attrib_len))
-			{
-				// obtain attrib info:
+				// obtain attrib info
 				obtain_pre_value_info(p, out_info ? out_info : &cursor_info);
 
-				// move p to end of the current chained attrib
-				p += chained_attrib_len;
+				// move p to end of current chained attrib
+				p += out_info ? out_info->name_len : cursor_info.name_len;
 
-				// now go to the start of the chained attrib value
+				// skip to the value of 'p'
 				snaky_skip_whitespace(&p, NULL);
 
-				// if just ';' is found, then the value is UNDEF
+				// check for UNDEF
 				if(parse_undef(context, p, sbuffer, buffer, buffer_size, out_info))
 					return 1;
 
@@ -1007,38 +1029,41 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 
 					if(!parse_str_obj_value(context, origin, p, sbuffer, buffer, buffer_size, out_info ? out_info : &cursor_info))
 					{
-						vl_log(context->logger, VL_ERROR, "Failed to parse chained attribute: '%s' in string: '%s'!\n", chained_attrib, origin);
+						vl_log(context->logger, VL_ERROR, "Failed to parse attribute: '%s'!\n", attrib_name);
 						return 0;
 					}
 
-					// when a value is successfully parsed, move 'p' to the value start pos in 'cursor_info'
+					// move 'p' to the value start pos of the last parsed attrib
 					p = out_info ? out_info->value_start_pos : cursor_info.value_start_pos;
+
+					// every time one of the chained attributes is successfully parsed, move to the next one
+					chained_attrib_iter++;
+					if(chained_attrib_iter >= num_chained_attribs)
+						return 1;
+					chained_attrib_ptr = chained_attribs[chained_attrib_iter];
+					chained_attrib_len = strlen(chained_attrib_ptr);
 				}
 
 				if(!*p)
 				{
-					vl_log(context->logger, VL_ERROR, "Unexpected termination of string! Failed to find chained attribute '%s' in string: '%s'!\n", chained_attrib, origin);
+					vl_log(context->logger, VL_ERROR, "Unexpected termination of string: '%s'!\n", origin);
 					return 0;
 				}
-
-				// go to the next chained attrib on the next iteration
-				chained_attrib_iter++;
-				if(chained_attrib_iter >= num_chained_attribs)
-					return 1;
-				chained_attrib = chained_attribs[chained_attrib_iter];
-				chained_attrib_len = strlen(chained_attrib);
 			}
 
+			// while(*p):
+			// increment p
 			p++;
 		}
 
-		// if more chained attribs need to be parsed, then the function failed
+		// if the current chained attribute does not match the expected number of chained attribs, return failure
 		if(chained_attrib_iter < num_chained_attribs)
 		{
-			vl_log(context->logger, VL_ERROR, "Unknown chained attribute: '%s'!\n", chained_attrib);
+			vl_log(context->logger, VL_ERROR, "Failed to parse chained attribute: '%s'!\n", chained_attrib_ptr);
 			return 0;
 		}
 
+		// otherwise, return success
 		return 1;
 	}
 
@@ -1132,7 +1157,6 @@ static int parse_attrib(snaky_context *context, const char *str_origin, const ch
 
 	// 'attribs_start' points to the first char in the attrib name
 	size_t i = 0;
-	bool data_type_resolved = false;
 	while(*attribs_start && *attribs_start != '=' && *attribs_start != ATTRIB_DELIM && *attribs_start != DATA_TYPE_ASSIGNMENT && strncmp(attribs_start, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0)
 	{
 		if(name_str)
@@ -1809,6 +1833,9 @@ int snaky_generate_attrib_list(snaky_context *context, const char *str, snaky_at
 	info.next_attrib_pos = str;
 	while(info.next_attrib_pos && snaky_read_attrib_str(context, str, info.next_attrib_pos, &name, &value, &info))
 	{
+		if(!info.next_attrib_pos)
+			break;
+
 		snaky_attrib_entry entry = {0};
 		if(!snaky_prepare_str(context, &entry.name, SNAKY_BUF_SIZE))
 		{
