@@ -1,8 +1,11 @@
 {<
-	obj =
+	DEFAULT_B:int = 83;
+
+	player =
 	{<
-		x:uint = 8283;
-		y:uint = 2;
-		z:uint = pow(x, y);
+		x:int = 100;
+		y:int = 150;
+		level:int = 0;
+		color = {< r:int = 255; g:int = 32; b:int = DEFAULT_B; a = 255; >}; 
 	>};
 >};

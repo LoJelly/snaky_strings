@@ -443,8 +443,8 @@ static void obtain_total_attrib_len(const char *start, snaky_attrib_info *out_in
 		out_info->name_len = 0;
 
 		const char *name_start = start;
-		// move forward until first whitespace character or first ';' (the ';' is only included in case there is no value attached to the attribute)
-		while(*name_start && !isspace(*name_start) && *name_start != ATTRIB_DELIM)
+		// move forward until first whitespace character or first ';' or first ':' (the ';' is only included in case there is no value attached to the attribute)
+		while(*name_start && !isspace(*name_start) && *name_start != ATTRIB_DELIM && *name_start != DATA_TYPE_ASSIGNMENT)
 		{
 			out_info->name_len++;
 			name_start++;
@@ -720,7 +720,8 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 	trim_trailing_whitespace_from_value(sbuffer, buffer);
 
 	// as long as the value returned is another attribute, re-parse it:
-	while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, out_info));
+	// TODO so removing out_info from this function call fixes the infinite loop bug in generate_attrib_list(...) but doesn't that mean the user now cannot obtain accurate attrib info from the function?
+	while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, NULL));
 	return 1;
 }
 
@@ -1022,6 +1023,14 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 				if(parse_undef(context, p, sbuffer, buffer, buffer_size, out_info))
 					return 1;
 
+				// skip to '=' when ':' is found
+				if(*p == DATA_TYPE_ASSIGNMENT)
+				{
+					while(*p && *p != '=')
+						p++;
+				}
+
+				// when the '=' is found, parse the attrib's value
 				if(*p == '=')
 				{
 					p++;
@@ -1779,6 +1788,7 @@ int snaky_generate_attrib_map(snaky_context *context, const char *str, snaky_att
 		return 0;
 	}
 
+	// TODO same issue as snaky_generate_attrib_list(...) : infinite loops if an attrib references one above it
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
 	while(info.next_attrib_pos && *info.next_attrib_pos && snaky_read_attrib_str(context, str, info.next_attrib_pos, &name, &value, &info))
@@ -1829,6 +1839,10 @@ int snaky_generate_attrib_list(snaky_context *context, const char *str, snaky_at
 		return 0;
 	}
 
+	// TODO this while loop can cause infinite loops if the user has an attrib that references one above it, it goes back and forth because info.next_attrib_pos never becomes NULL
+	/*
+	   the info struct has to stay straight in the string and not move back which causes the infinite loop
+	*/
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
 	while(info.next_attrib_pos && snaky_read_attrib_str(context, str, info.next_attrib_pos, &name, &value, &info))
@@ -1939,7 +1953,6 @@ int snaky_export_attribs(snaky_context *context, const char *str)
 	   that means that Exprium will know what 'x' is, which means all subsequent attributes
 	   that reference 'x' will also be defined and properly evaluated
 	*/
-
 	if(snaky_generate_attrib_list(context, str, &list))
 	{
 		// once the map is generated: define all numerical values in Exprium
