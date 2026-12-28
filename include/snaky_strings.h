@@ -297,6 +297,25 @@ typedef struct snaky_obj_field
 	  field.
 	*/
 	size_t size;
+	/**
+	  The default value of the field, if applicable.
+
+	  If a field is not found when reading an object
+	  into memory, the default value is used instead.
+	  Note that this requires a valid data type set.
+
+	  @see data_type
+	*/
+	union
+	{
+		char default_char;
+		unsigned char default_uchar;
+		bool default_bool;
+		int default_int;
+		unsigned int default_uint;
+		float default_float;
+		double default_double;
+	};
 } snaky_obj_field;
 
 /**
@@ -911,15 +930,15 @@ SNAKY_API int snaky_parse_data_type(snaky_context *context, unsigned int data_ty
 		.name = "vec2.x",
 		.data_type = EXPRIUM_INT,
 		.offset = offsetof(Vector2, x),
-		.size = sizeof(int)
-		.count = 1
+		.size = sizeof(int),
+		.default_int = 0
 	},
 	{
 		.name = "vec2.y",
 		.data_type = EXPRIUM_INT,
 		.offset = offsetof(Vector2, y),
 		.size = sizeof(int),
-		.count = 1
+		.default_int = 0
 	}
   };
   @endcode
@@ -951,12 +970,11 @@ SNAKY_API int snaky_parse_data_type(snaky_context *context, unsigned int data_ty
   snaky_read_object(attribs, &my_vec2, fields, 2);
   @endcode
 
-  @note If initializing the snaky_obj_field structs using the '.value'
-  notation, the 'count' value does not need to be initialized to 1 because
-  this function automatically defaults to 1 even if it is 0.
-  It makes it explicit it is only 1 value, but it is not
-  necessary. However, if you are not using the '.value' notation,
-  then it will become necessary to set it to 1.
+  @note The 'default_' values are used to explicitly define
+  a default value for attributes when they are not successfully
+  parsed. When creating the snaky_obj_fields, they should
+  automatically default to 0. Make sure the default value
+  matches the data type of the attribute.
 
   @param origin The start of the originalattribute string.
   @param start Where the object to parse begins in the attribute string.

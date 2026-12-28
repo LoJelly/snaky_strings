@@ -1,11 +1,9 @@
 {<
-	DEFAULT_B:int = 83;
-
 	player =
 	{<
 		x:int = 100;
-		y:int = 150;
+		y:int = 32;
 		level:int = 0;
-		color = {< r:int = 255; g:int = 32; b:int = DEFAULT_B; a = 255; >}; 
+		color = {< r = 200; g = 100; b = 32; >}; 
 	>};
 >};

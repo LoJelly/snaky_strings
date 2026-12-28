@@ -654,8 +654,8 @@ static int match_word(const char **str, const char *str2, size_t str2_len)
 }
 
 typedef const char *(*end_pos_func)(const char*);
-static int prepare_parse_target_attrib(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
-static int parse_value(snaky_context *context, const char *str_origin, const char *value_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, end_pos_func end_pos_fn, snaky_attrib_info *out_info)
+static int prepare_read_target_attrib(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info);
+static int read_value(snaky_context *context, const char *str_origin, const char *value_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, end_pos_func end_pos_fn, snaky_attrib_info *out_info)
 {
 	const char *end_pos = NULL;
 	if(end_pos_fn)
@@ -720,31 +720,30 @@ static int parse_value(snaky_context *context, const char *str_origin, const cha
 	trim_trailing_whitespace_from_value(sbuffer, buffer);
 
 	// as long as the value returned is another attribute, re-parse it:
-	// TODO so removing out_info from this function call fixes the infinite loop bug in generate_attrib_list(...) but doesn't that mean the user now cannot obtain accurate attrib info from the function?
-	while(prepare_parse_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, NULL));
+	while(prepare_read_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, NULL));
 	return 1;
 }
 
 // either parse an string, object, or just any generic value
-static int parse_str_obj_value(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int read_next_value(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	if(*attribs_start == DOUBLE_QUOTE || *attribs_start == SINGLE_QUOTE)
 	{
 		if(out_info)
 			out_info->data_type = SNAKY_STRING;
-		return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, find_end_of_str, out_info);
+		return read_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, find_end_of_str, out_info);
 	}
 	else if(strncmp(attribs_start, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) == 0)
 	{
 		if(out_info)
 			out_info->data_type = SNAKY_OBJECT;
-		return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, snaky_find_end_of_attribs, out_info);
+		return read_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, snaky_find_end_of_attribs, out_info);
 	}
 
-	return parse_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, NULL, out_info);
+	return read_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, NULL, out_info);
 }
 // determines if an attribute is undefined and if so, return 'UNDEF' as the value
-static int parse_undef(snaky_context *context, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int check_undefined(snaky_context *context, const char *attribs_start, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	// if no value found, use UNDEF for undefined
 	if(*attribs_start == ATTRIB_DELIM)
@@ -760,7 +759,7 @@ static int parse_undef(snaky_context *context, const char *attribs_start, snaky_
 	return 0;
 }
 // if using a snaky_string, 'sbuffer' won't be NULL, but if using a normal stack-allocated buffer, it will be NULL
-static int parse_target_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, const char *attrib_name, size_t attrib_len, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int read_target_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, const char *attrib_name, size_t attrib_len, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	// first of all, obtain any pre-value info
 	obtain_pre_value_info(attribs_start, out_info);
@@ -776,7 +775,7 @@ static int parse_target_attrib(snaky_context *context, const char *str_origin, c
 		return 0;
 	}
 
-	if(parse_undef(context, attribs_start, sbuffer, buffer, buffer_size, out_info))
+	if(check_undefined(context, attribs_start, sbuffer, buffer, buffer_size, out_info))
 		return 1;
 
 	// go to the character after the '='
@@ -789,7 +788,7 @@ static int parse_target_attrib(snaky_context *context, const char *str_origin, c
 		return 0;
 	}
 
-	return parse_str_obj_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, out_info);
+	return read_next_value(context, str_origin, attribs_start, sbuffer, buffer, buffer_size, out_info);
 }
 static bool is_string(const char *str)
 {
@@ -805,7 +804,7 @@ static bool is_string(const char *str)
 	// if all those are true, then it's a string
 	return valid_start && end_pos != NULL;
 }
-static int prepare_parse_target_attrib(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
+static int prepare_read_target_attrib(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	size_t attrib_len = attrib_name ? strlen(attrib_name) : 0;
 
@@ -1020,7 +1019,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 				snaky_skip_whitespace(&p, NULL);
 
 				// check for UNDEF
-				if(parse_undef(context, p, sbuffer, buffer, buffer_size, out_info))
+				if(check_undefined(context, p, sbuffer, buffer, buffer_size, out_info))
 					return 1;
 
 				// skip to '=' when ':' is found
@@ -1036,7 +1035,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 					p++;
 					snaky_skip_whitespace(&p, NULL);
 
-					if(!parse_str_obj_value(context, origin, p, sbuffer, buffer, buffer_size, out_info ? out_info : &cursor_info))
+					if(!read_next_value(context, origin, p, sbuffer, buffer, buffer_size, out_info ? out_info : &cursor_info))
 					{
 						vl_log(context->logger, VL_ERROR, "Failed to parse attribute: '%s'!\n", attrib_name);
 						return 0;
@@ -1120,7 +1119,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 			}
 
 			if(match_word(&attribs_start, attrib_name, attrib_len))
-				return parse_target_attrib(context, origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
+				return read_target_attrib(context, origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
 
 			continue;
 		}
@@ -1141,7 +1140,7 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 			}
 
 			if(match_word(&attribs_start, attrib_name, attrib_len))
-				return parse_target_attrib(context, origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
+				return read_target_attrib(context, origin, attribs_start, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
 
 			continue;
 		}
@@ -1151,14 +1150,14 @@ static int prepare_parse_target_attrib(snaky_context *context, const char *origi
 }
 int snaky_read_target_attrib_buf(snaky_context *context, const char *origin, const char *start, const char *attrib_name, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
-	return prepare_parse_target_attrib(context, origin, start, attrib_name, NULL, buffer, buffer_size, out_info);
+	return prepare_read_target_attrib(context, origin, start, attrib_name, NULL, buffer, buffer_size, out_info);
 }
 int snaky_read_target_attrib_str(snaky_context *context, const char *origin, const char *start, const char *attrib_name, snaky_string *buffer, snaky_attrib_info *out_info)
 {
-	return prepare_parse_target_attrib(context, origin, start, attrib_name, buffer, NULL, 0, out_info);
+	return prepare_read_target_attrib(context, origin, start, attrib_name, buffer, NULL, 0, out_info);
 }
 
-static int parse_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
+static int read_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
 	obtain_pre_value_info(attribs_start, out_info);
 
@@ -1210,7 +1209,7 @@ static int parse_attrib(snaky_context *context, const char *str_origin, const ch
 		*(end_of_buf + 1) = '\0';
 
 	// if no value found, just ';', use UNDEF for undefined value
-	if(parse_undef(context, attribs_start, value_str, value_buffer, value_buffer_size, out_info))
+	if(check_undefined(context, attribs_start, value_str, value_buffer, value_buffer_size, out_info))
 		return 1;
 
 	if(!*attribs_start)
@@ -1235,9 +1234,9 @@ static int parse_attrib(snaky_context *context, const char *str_origin, const ch
 		return 0;
 	}
 
-	return parse_str_obj_value(context, str_origin, attribs_start, value_str, value_buffer, value_buffer_size, out_info);
+	return read_next_value(context, str_origin, attribs_start, value_str, value_buffer, value_buffer_size, out_info);
 }
-static int prepare_parse_attrib(snaky_context *context, const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
+static int prepare_read_attrib(snaky_context *context, const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
 	if(!origin || strlen(origin) == 0 || !start || strlen(start) == 0)
 		return 0;
@@ -1252,7 +1251,7 @@ static int prepare_parse_attrib(snaky_context *context, const char *origin, cons
 
 		// see if the first char in the string is just a letter
 		if(isalpha(c))
-			return parse_attrib(context, origin, p, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+			return read_attrib(context, origin, p, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 
 		// exit an attrib string when '}>' is found
 		if(p == curr_attrib_string_end)
@@ -1287,7 +1286,7 @@ static int prepare_parse_attrib(snaky_context *context, const char *origin, cons
 				return 0;
 			}
 
-			return parse_attrib(context, origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+			return read_attrib(context, origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 		}
 
 		// parse the very next attrib found
@@ -1303,7 +1302,7 @@ static int prepare_parse_attrib(snaky_context *context, const char *origin, cons
 				return 0;
 			}
 
-			return parse_attrib(context, origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+			return read_attrib(context, origin, attribs_start, name_str, value_str, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 		}
 	}
 
@@ -1311,11 +1310,11 @@ static int prepare_parse_attrib(snaky_context *context, const char *origin, cons
 }
 int snaky_read_attrib_buf(snaky_context *context, const char *origin, const char *start, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
-	return prepare_parse_attrib(context, origin, start, NULL, NULL, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
+	return prepare_read_attrib(context, origin, start, NULL, NULL, name_buffer, name_buffer_size, value_buffer, value_buffer_size, out_info);
 }
 int snaky_read_attrib_str(snaky_context *context, const char *origin, const char *start, snaky_string *name_str, snaky_string *value_str, snaky_attrib_info *out_info)
 {
-	return prepare_parse_attrib(context, origin, start, name_str, value_str, NULL, 0, NULL, 0, out_info);
+	return prepare_read_attrib(context, origin, start, name_str, value_str, NULL, 0, NULL, 0, out_info);
 }
 
 static void insert_char_buf(char *buffer, char c)
@@ -1997,14 +1996,7 @@ int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, 
 	// the query starts out as the attribute name the user gave
 	const char *query = attrib_name;
 
-	/*
-	   the 'query' pointer needs to be converted to a pointer pos within the original attribute string.
-
-	   to do so, a snaky_attrib_info struct needs to be populated so the 'name_pos' field can be read.
-	*/
-	snaky_attrib_info alt_info = {0};
-	snaky_read_target_attrib_buf(context, origin, start, attrib_name, NULL, 0, out_info ? out_info : &alt_info);
-
+	// parse the queried attribute:
 	if(snaky_read_target_attrib_buf(context, origin, start, query, buf, sizeof(buf), out_info))
 	{
 		int success = 0;
@@ -2028,6 +2020,8 @@ int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, 
 			return 0;
 		}
 	}
+	else
+		return 0;
 
 	return 1;
 }
@@ -2063,7 +2057,7 @@ int snaky_parse_data_type(snaky_context *context, unsigned int data_type, char *
 			snprintf(buffer, buffer_size, "obj");
 			break;
 		default:
-			vl_log(context->logger, VL_ERROR, "Unknown data type: %d!\n", data_type);
+			vl_log(context->logger, VL_ERROR, "Unknown data type: %u!\n", data_type);
 			snprintf(buffer, buffer_size, SNAKY_UNDEF);
 			return 0;
 	}
@@ -2090,8 +2084,38 @@ int snaky_read_object(snaky_context *context, const char *origin, const char *st
 			return 0;
 		}
 
+		// try to parse the field's name as an attribute
 		if(!snaky_parse_target_attrib_value(context, origin, start, field->name, field->data_type, target_struct + field->offset, field->size, out_info))
-			return 0;
+		{
+			// but when it fails, use the default value instead:
+			switch(field->data_type)
+			{
+				case EXPRIUM_CHAR:
+					*(char*) (target_struct + field->offset) = field->default_char;
+					break;
+				case EXPRIUM_UCHAR:
+					*(unsigned char*) (target_struct + field->offset) = field->default_uchar;
+					break;
+				case EXPRIUM_BOOL:
+					*(bool*) (target_struct + field->offset) = field->default_bool;
+					break;
+				case EXPRIUM_INT:
+					*(int*) (target_struct + field->offset) = field->default_int;
+					break;
+				case EXPRIUM_UINT:
+					*(unsigned int*) (target_struct + field->offset) = field->default_uint;
+					break;
+				case EXPRIUM_FLOAT:
+					*(float*) (target_struct + field->offset) = field->default_float;
+					break;
+				case EXPRIUM_DOUBLE:
+					*(double*) (target_struct + field->offset) = field->default_double;
+					break;
+				default:
+					vl_log(context->logger, VL_WARNING, "No default value applicable for data type: %u!\n", field->data_type);
+					break;
+			}
+		}
 	}
 
 	return 1;
