@@ -990,6 +990,25 @@ SNAKY_API int snaky_parse_data_type(snaky_context *context, unsigned int data_ty
   @see snaky_attrib_info
 */
 SNAKY_API int snaky_read_object(snaky_context *context, const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
+/**
+  Same as snaky_read_object(...) but searches for a specific object
+  in an attribute string to read data from.
+
+  The snaky_obj_field struct is still utilized in this function,
+  but it first takes the target object name and prepends it
+  to all the field names to form the final chained string.
+
+  For example, if one of the fields' names was
+  'position,' then this function could be used to
+  search for the 'position' attribute inside the
+  specific 'player' object. Then, you could also
+  search for the 'position' attribute inside
+  another object called something other than 'player.'
+  This allows you to create a single list of fields
+  that appear on multiple instances of a single object,
+  or fields that appear on similar objects.
+*/
+SNAKY_API int snaky_read_target_object(snaky_context *context, const char *origin, const char *start, const char *target_object_name, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
 
 /**
   Determines if a file exists.

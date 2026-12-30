@@ -919,17 +919,35 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 
 	// see if any chained attribs were parsed
 	snaky_attrib_info cursor_info = {0};
+	snaky_attrib_info parent_info = {0};
 	if(num_chained_attribs > 0)
 	{
 		// get the current chained attribute:
 		chained_attrib_iter = 0;
 		const char *chained_attrib_ptr = chained_attribs[chained_attrib_iter];
-		size_t chained_attrib_len = strlen(chained_attrib);
+		size_t chained_attrib_len = strlen(chained_attrib_ptr);
 
 		// iterate over the entire string
 		const char *p = start;
 		while(*p)
 		{
+			/*
+			   if 'chained_attrib_iter' is greater than 1,
+			   that means that at least one chained attribute
+			   has been successfully parsed, which means
+			   the rest of the chained attributes are inside
+			   of that first object's scope
+
+			   this also means that if the end of that object's scope
+			   is reached, the loop should be broken out of
+			*/
+			if(chained_attrib_iter > 1)
+			{
+				// check for it reaching the end of the parent's scope
+				if(p >= parent_info.value_end_pos)
+					break;
+			}
+
 			if(match_word(&p, chained_attrib_ptr, chained_attrib_len))
 			{
 				// see if the chained attrib is the self keyword
@@ -1044,6 +1062,10 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 					// move 'p' to the value start pos of the last parsed attrib
 					p = out_info ? out_info->value_start_pos : cursor_info.value_start_pos;
 
+					// if this was the parent object in the chain, retain its info
+					if(chained_attrib_iter == 0)
+						parent_info = cursor_info;
+
 					// every time one of the chained attributes is successfully parsed, move to the next one
 					chained_attrib_iter++;
 					if(chained_attrib_iter >= num_chained_attribs)
@@ -1066,10 +1088,7 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 
 		// if the current chained attribute does not match the expected number of chained attribs, return failure
 		if(chained_attrib_iter < num_chained_attribs)
-		{
-			vl_log(context->logger, VL_ERROR, "Failed to parse chained attribute: '%s'!\n", chained_attrib_ptr);
 			return 0;
-		}
 
 		// otherwise, return success
 		return 1;
@@ -2065,7 +2084,7 @@ int snaky_parse_data_type(snaky_context *context, unsigned int data_type, char *
 	return 1;
 }
 
-int snaky_read_object(snaky_context *context, const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
+static int read_object(snaky_context *context, const char *origin, const char *start, const char *target_object_name, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
 {
 	if(!context || !context->logger || !origin || strlen(origin) == 0 || !start || strlen(start) == 0 || !target_struct || !fields || num_fields == 0)
 		return 0;
@@ -2084,8 +2103,14 @@ int snaky_read_object(snaky_context *context, const char *origin, const char *st
 			return 0;
 		}
 
+		// first prepend the 'target_object_name' string to the field's name
+		char final_attrib_name[SNAKY_BUF_SIZE * 2] = {0};
+		snprintf(final_attrib_name, sizeof(final_attrib_name), "%s", target_object_name);
+		// then add a '.' and the field's name
+		snprintf(final_attrib_name + strlen(target_object_name), sizeof(final_attrib_name), ".%s", field->name);
+
 		// try to parse the field's name as an attribute
-		if(!snaky_parse_target_attrib_value(context, origin, start, field->name, field->data_type, target_struct + field->offset, field->size, out_info))
+		if(!snaky_parse_target_attrib_value(context, origin, start, final_attrib_name, field->data_type, target_struct + field->offset, field->size, out_info))
 		{
 			// but when it fails, use the default value instead:
 			switch(field->data_type)
@@ -2119,6 +2144,15 @@ int snaky_read_object(snaky_context *context, const char *origin, const char *st
 	}
 
 	return 1;
+}
+int snaky_read_object(snaky_context *context, const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
+{
+	// use empty 'target_object_name' string so all fields retain their original names
+	return read_object(context, origin, start, "", target_struct, fields, num_fields, out_info);
+}
+int snaky_read_target_object(snaky_context *context, const char *origin, const char *start, const char *target_object_name, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
+{
+	return read_object(context, origin, start, target_object_name, target_struct, fields, num_fields, out_info);
 }
 
 bool snaky_file_exists(const char *file_path)
