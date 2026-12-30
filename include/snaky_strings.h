@@ -158,6 +158,75 @@ typedef struct snaky_attrib_map
 } snaky_attrib_map;
 
 /**
+  Contains information about an attribute
+  within an attribute string.
+*/
+typedef struct snaky_attrib_info
+{
+	/**
+	  The total length of the attribute
+	  in the original string.
+
+	  This includes any whitespace,
+	  the length of the name and value,
+	  and any other required characters
+	  like the ';' or '='.
+	*/
+	size_t total_len;
+	/**
+	  The length of the attribute's name.
+	*/
+	size_t name_len;
+	/**
+	  The length of the attribute's parent's
+	  name or 0 if the attribute has no parent.
+	*/
+	size_t parent_name_len;
+
+	/**
+	  The position of this attribute's
+	  name within the original string.
+	*/
+	const char *name_pos;
+	/**
+	  The position of this attribute's
+	  parent's name within the original string.
+
+	  If the attribute has no parent, it will
+	  be NULL.
+	*/
+	const char *parent_name_pos;
+	/**
+	  The starting position of this attribute's
+	  value within its original string.
+	*/
+	const char *value_start_pos;
+	/**
+	  If this attribute references another
+	  attribute, this will point to the
+	  starting position of the referenced
+	  attribute. If it doesn't reference
+	  another attribute, it will be NULL.
+	*/
+	const char *referenced_value_start_pos;
+	/**
+	  The ending position of this attribute's
+	  value within its original string.
+	*/
+	const char *value_end_pos;
+	/**
+	  The position of the next attribute
+	  in this attribute's original string.
+	*/
+	const char *next_attrib_pos;
+
+	/**
+	  The attribute's data type.
+	*/
+	unsigned int data_type;
+} snaky_attrib_info;
+
+/**
   Represents a single attribute entry
   within an attribute entry list.
 
@@ -165,6 +234,10 @@ typedef struct snaky_attrib_map
 */
 typedef struct snaky_attrib_entry
 {
+	/**
+	  The info about this attribute.
+	*/
+	snaky_attrib_info info;
 	/**
 	  The name of the attribute.
 	*/
@@ -177,10 +250,6 @@ typedef struct snaky_attrib_entry
 	  The data type of the attribute in string form.
 	*/
 	char data_type_str[7];
-	/**
-	  The data type of the attribute.
-	*/
-	unsigned int data_type;
 } snaky_attrib_entry;
 
 /**
@@ -215,61 +284,6 @@ typedef struct snaky_attrib_list
 	*/
 	bool alloc_failure;
 } snaky_attrib_list;
-
-/**
-  Contains information about an attribute
-  within an attribute string.
-*/
-typedef struct snaky_attrib_info
-{
-	/**
-	  The total length of the attribute
-	  in the original string.
-
-	  This includes any whitespace,
-	  the length of the name and value,
-	  and any other required characters
-	  like the ';' or '='.
-	*/
-	size_t total_len;
-	/**
-	  The length of the attribute's name.
-	*/
-	size_t name_len;
-
-	/**
-	  The position of this attribute's
-	  name within the original string.
-	*/
-	const char *name_pos;
-	/**
-	  The starting position of this attribute's
-	  value within its original string.
-	*/
-	const char *value_start_pos;
-	/**
-	  The ending position of this attribute's
-	  value within its original string.
-	*/
-	const char *value_end_pos;
-	/**
-	  The position of the next attribute
-	  in this attribute's original string.
-	*/
-	const char *next_attrib_pos;
-	/**
-	  The position of the next nested
-	  attribute string (also referred to
-	  as objects in snaky_strings) in the original
-	  attribute string.
-	*/
-	const char *next_object_pos;
-
-	/**
-	  The attribute's data type.
-	*/
-	unsigned int data_type;
-} snaky_attrib_info;
 
 /**
   Represents a single field within a struct/object.

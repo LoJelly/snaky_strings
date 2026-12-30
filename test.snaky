@@ -4,7 +4,7 @@
 		x:int = 100;
 		y:int = 32;
 		level:int = 0;
-		color = {< r = 200; g = 100; b = 32; >}; 
+		color = {< r :uchar = 200; g :uchar = 100; b :uchar = player1.y; >}; 
 	>};
 
 	player2 =
@@ -12,6 +12,14 @@
 		x:int = 300;
 		y:int = 9183;
 		level:int = 1;
-		color = {< r = 100; g = 200; b = 50; a = 150; >};
+		color = {< r :uchar = 100; g :uchar = 200; b :uchar = 50; a :uchar = 150; >};
+	>};
+
+	player3 =
+	{<
+		x:int = player2.x;
+		y:int = player2.y / 4;
+		level:int = 145;
+		color = {< g :uchar = 41;>};
 	>};
 >};

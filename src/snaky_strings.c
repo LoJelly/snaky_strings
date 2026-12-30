@@ -37,9 +37,6 @@
 #define DOUBLE_QUOTE '"'
 #define SINGLE_QUOTE '\''
 
-#define THIS_KEYWORD "#this"
-#define PARENT_KEYWORD "#parent"
-
 snaky_context *snaky_create()
 {
 	snaky_context *context = calloc(1, sizeof(snaky_context));
@@ -65,9 +62,9 @@ snaky_context *snaky_create()
 
 	// define boolean values:
 	if(!exprium_define_variable(context->parser, "TRUE", true) &&
-			!exprium_define_variable(context->parser, "FALSE", false) &&
-			!exprium_define_variable(context->parser, "ON", true) &&
-			!exprium_define_variable(context->parser, "OFF", false))
+		!exprium_define_variable(context->parser, "FALSE", false) &&
+		!exprium_define_variable(context->parser, "ON", true) &&
+		!exprium_define_variable(context->parser, "OFF", false))
 	{
 		vl_destroy(context->logger);
 		free(context);
@@ -385,6 +382,9 @@ static void skip_comment_reverse(const char *str_origin, const char **str, size_
 }
 void snaky_skip_whitespace(const char **iter, size_t *out_num_spaces)
 {
+	if(!iter || !*iter || !**iter)
+		return;
+
 	// reset num spaces to 0
 	if(out_num_spaces)
 		*out_num_spaces = 0;
@@ -407,6 +407,9 @@ void snaky_skip_whitespace(const char **iter, size_t *out_num_spaces)
 }
 void snaky_skip_whitespace_reverse(const char *origin, const char **iter, size_t *out_num_spaces)
 {
+	if(!iter || !*iter || !**iter)
+		return;
+
 	if(out_num_spaces)
 		*out_num_spaces = 0;
 
@@ -424,55 +427,6 @@ void snaky_skip_whitespace_reverse(const char *origin, const char **iter, size_t
 	}
 }
 
-/*
-   - 'start' should point to the first char in an attribute
-
-   example: start = "attrib = VALUE;"
-
-   add to total_len for every character until the next available
-   attribute is found
-*/
-static void obtain_total_attrib_len(const char *start, snaky_attrib_info *out_info)
-{
-	if(out_info)
-	{
-		// 'start' always points to the first char in the attrib's name:
-		out_info->name_pos = start;
-
-		// IMPORTANT: reset the name_len value before adding to it!
-		out_info->name_len = 0;
-
-		const char *name_start = start;
-		// move forward until first whitespace character or first ';' or first ':' (the ';' is only included in case there is no value attached to the attribute)
-		while(*name_start && !isspace(*name_start) && *name_start != ATTRIB_DELIM && *name_start != DATA_TYPE_ASSIGNMENT)
-		{
-			out_info->name_len++;
-			name_start++;
-		}
-
-		// move forward until the end of the string or end of the attribute string
-		while(*start && strncmp(start, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0)
-		{
-			start++;
-			out_info->total_len++;
-
-			// if a ';' is found, now move forward until the next valid char, and break
-			if(*start == ATTRIB_DELIM)
-			{
-				// skip the ';'
-				start++;
-				out_info->total_len++;
-
-				// skip all whitespace
-				size_t spaces = 0;
-				snaky_skip_whitespace(&start, &spaces);
-				// add to total len then break
-				out_info->total_len += spaces;
-				break;
-			}
-		}
-	}
-}
 /*
    - 'start' should point to the character directly after the ':' character
    - 'out_jump' is how many characters are in between the last char in the attrib name and the '=' sign
@@ -519,6 +473,12 @@ static void resolve_data_type(const char *start, size_t *out_jump, snaky_attrib_
 		if(out_jump)
 			*out_jump += 4;
 	}
+	else if(strncmp(start, "uchar", 5) == 0)
+	{
+		out_info->data_type = EXPRIUM_UCHAR;
+		if(out_jump)
+			*out_jump += 5;
+	}
 	else if(strncmp(start, "bool", 4) == 0)
 	{
 		out_info->data_type = EXPRIUM_BOOL;
@@ -555,11 +515,11 @@ static void resolve_data_type(const char *start, size_t *out_jump, snaky_attrib_
 		if(out_jump)
 			*out_jump += 6;
 	}
-	else if(strncmp(start, "obj", 6) == 0)
+	else if(strncmp(start, "obj", 3) == 0)
 	{
 		out_info->data_type = SNAKY_OBJECT;
 		if(out_jump)
-			*out_jump += 6;
+			*out_jump += 3;
 	}
 }
 static void return_next_attrib_pos(const char *attribs_start, snaky_attrib_info *out_info)
@@ -568,19 +528,6 @@ static void return_next_attrib_pos(const char *attribs_start, snaky_attrib_info 
 	{
 		const char *origin = attribs_start;
 
-		// first find the start of the next entire attribute string
-		while(*attribs_start && strncmp(attribs_start, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-			attribs_start++;
-
-		// when the first '{<' is found, that is the start pos of the next attribute string
-		if(*attribs_start)
-			out_info->next_object_pos = attribs_start;
-		else
-			out_info->next_object_pos = NULL;
-
-		// reset iterator
-		attribs_start = origin;
-
 		// now find the start pos of just the first attribute after the current one:
 
 		// first move past the end of the current one
@@ -588,6 +535,15 @@ static void return_next_attrib_pos(const char *attribs_start, snaky_attrib_info 
 			attribs_start++;
 		else if(strncmp(attribs_start, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) == 0)
 			attribs_start += ATTRIB_STRING_OPENING_LEN;
+		else
+		{
+			// when the start of the current attrib is not ';' or '{<', skip the first ';'
+			while(*attribs_start && *attribs_start != ATTRIB_DELIM)
+				attribs_start++;
+			// then skip the ';'
+			if(*attribs_start)
+				attribs_start++;
+		}
 
 		// skip any whitespace
 		snaky_skip_whitespace(&attribs_start, NULL);
@@ -599,12 +555,84 @@ static void return_next_attrib_pos(const char *attribs_start, snaky_attrib_info 
 			out_info->next_attrib_pos = NULL;
 	}
 }
-static void obtain_pre_value_info(const char *start, snaky_attrib_info *out_info)
+static void obtain_info(const char *origin, const char *start, snaky_attrib_info *out_info)
 {
-	obtain_total_attrib_len(start, out_info);
-	resolve_data_type(start, NULL, out_info);
-}
+	if(out_info)
+	{
+		// 'start' always points to the first char in the attrib's name:
+		out_info->name_pos = start;
 
+		// obtain the position of the attribute's parent's name or NULL if one isn't found
+		out_info->parent_name_pos = NULL;
+		out_info->parent_name_len = 0;
+		const char *iter = start;
+		// move backwards until the first '{<' is encountered
+		while(iter != origin &&
+				strncmp(iter, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0 &&
+				strncmp(iter, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0)
+			iter--;
+		// only continue scanning if iter stopped on '{<'
+		if(*iter && strncmp(iter, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) == 0)
+		{
+			while(iter != origin && *iter != '=')
+				iter--;
+			if(iter != origin)
+			{
+				iter--;
+				if(iter != origin)
+				{
+					snaky_skip_whitespace_reverse(origin, &iter, NULL);
+
+					while(iter != origin && !isspace(*iter))
+					{
+						out_info->parent_name_len++;
+						iter--;
+					}
+					iter++;
+
+					// this final pos becomes the starting position of the parent object
+					out_info->parent_name_pos = iter;
+				}
+			}
+		}
+
+		// IMPORTANT: reset the name_len value before adding to it!
+		out_info->name_len = 0;
+
+		const char *name_start = start;
+		// move forward until first whitespace character or first ';' or first ':' (the ';' is only included in case there is no value attached to the attribute)
+		while(*name_start && !isspace(*name_start) && *name_start != ATTRIB_DELIM && *name_start != DATA_TYPE_ASSIGNMENT)
+		{
+			out_info->name_len++;
+			name_start++;
+		}
+
+		// move forward until the end of the string or end of the attribute string
+		while(*start && strncmp(start, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0)
+		{
+			start++;
+			out_info->total_len++;
+
+			// if a ';' is found, now move forward until the next valid char, and break
+			if(*start == ATTRIB_DELIM)
+			{
+				// skip the ';'
+				start++;
+				out_info->total_len++;
+
+				// skip all whitespace
+				size_t spaces = 0;
+				snaky_skip_whitespace(&start, &spaces);
+				// add to total len then break
+				out_info->total_len += spaces;
+				break;
+			}
+		}
+
+		// see if a data type was given for the attribute (':DATA_TYPE')
+		resolve_data_type(start, NULL, out_info);
+	}
+}
 static void trim_trailing_whitespace_from_value(snaky_string *sbuffer, char *buffer)
 {
 	if(!sbuffer && !buffer)
@@ -659,7 +687,15 @@ static int read_value(snaky_context *context, const char *str_origin, const char
 {
 	const char *end_pos = NULL;
 	if(end_pos_fn)
+	{
 		end_pos = end_pos_fn(value_start);
+
+		if(!end_pos)
+		{
+			vl_log(context->logger, VL_ERROR, "Invalid end position found for '%s'!\n", str_origin);
+			return 0;
+		}
+	}
 	else
 	{
 		const char *value_start_copy_origin = value_start;
@@ -669,8 +705,12 @@ static int read_value(snaky_context *context, const char *str_origin, const char
 			// move end_pos pointer
 			end_pos = value_start_copy++;
 
-		// make sure to skip to the actual ending char (',' or '>')
-		end_pos++;
+		// make sure to skip to the actual ending char (';' or '>}')
+		if(*end_pos == ATTRIB_DELIM)
+			end_pos++;
+		else
+			end_pos += ATTRIB_STRING_CLOSING_LEN;
+
 		if(!*value_start_copy)
 		{
 			vl_log(context->logger, VL_ERROR, "Unexpected termination of string while parsing value: '%s'\n", value_start_copy_origin);
@@ -684,7 +724,7 @@ static int read_value(snaky_context *context, const char *str_origin, const char
 		out_info->value_start_pos = value_start;
 		out_info->value_end_pos = end_pos;
 
-		// use the absolute beginning of the current attribute to learn where the next one starts:
+		// use the beginning of the current attribute to learn where the next one starts:
 		return_next_attrib_pos(value_start, out_info);
 	}
 
@@ -720,7 +760,12 @@ static int read_value(snaky_context *context, const char *str_origin, const char
 	trim_trailing_whitespace_from_value(sbuffer, buffer);
 
 	// as long as the value returned is another attribute, re-parse it:
-	while(prepare_read_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, NULL));
+	snaky_attrib_info reparsed_info = {0};
+	while(prepare_read_target_attrib(context, str_origin, str_origin, sbuffer ? sbuffer->data : buffer, sbuffer, buffer, buffer_size, &reparsed_info))
+	{
+		if(out_info)
+			out_info->referenced_value_start_pos = reparsed_info.value_start_pos;
+	}
 	return 1;
 }
 
@@ -762,7 +807,7 @@ static int check_undefined(snaky_context *context, const char *attribs_start, sn
 static int read_target_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, const char *attrib_name, size_t attrib_len, snaky_string *sbuffer, char *buffer, size_t buffer_size, snaky_attrib_info *out_info)
 {
 	// first of all, obtain any pre-value info
-	obtain_pre_value_info(attribs_start, out_info);
+	obtain_info(str_origin, attribs_start, out_info);
 
 	snaky_skip_whitespace(&attribs_start, NULL);
 
@@ -775,10 +820,11 @@ static int read_target_attrib(snaky_context *context, const char *str_origin, co
 		return 0;
 	}
 
+	// see if '*attribs_start' is ';'
 	if(check_undefined(context, attribs_start, sbuffer, buffer, buffer_size, out_info))
 		return 1;
 
-	// go to the character after the '='
+	// if it wasn't undefined, go to the character after the '='
 	attribs_start++;
 	snaky_skip_whitespace(&attribs_start, NULL);
 
@@ -843,10 +889,9 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 
 			// end the current chained attrib
 			chained_attrib[chained_attrib_iter] = '\0';
-
-			// otherwise, add the new chained attrib to the array
-			strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
-
+			// otherwise, add the new chained attrib to the array (only if it isn't empty)
+			if(strlen(chained_attrib) > 0)
+				strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
 			// reset data for next chained attrib
 			chained_attrib_iter = 0;
 
@@ -886,17 +931,16 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 
 			// save that one in the array as well
 			chained_attrib[chained_attrib_iter] = '\0';
-			strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
+			// only add the chained attrib if it has any characters
+			if(strlen(chained_attrib) > 0)
+				strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
 			chained_attrib_iter = 0;
 
 			continue;
 		}
 
-		// if not on a '.' yet, add the current char to the current chained attrib array
-		chained_attrib[chained_attrib_iter++] = *p;
-
-		// if the next char is the null terminator and at least one other field was found, end the last chained attrib
-		if(*(p + 1) == '\0' && num_chained_attribs > 0)
+		// if the next char is the null terminator or the ';' and at least one other field was found, end the last chained attrib
+		if((*p == ATTRIB_DELIM || *(p + 1) == '\0') && num_chained_attribs >= 1)
 		{
 			// same logic as for when the '.' is found:
 
@@ -906,15 +950,22 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 				return 0;
 			}
 
+			// determine if the last character needs to be saved
+			if(*p != ATTRIB_DELIM && *(p + 1) == '\0' && chained_attrib_iter < sizeof(chained_attrib) - 1)
+				chained_attrib[chained_attrib_iter++] = *p;
+
 			chained_attrib[chained_attrib_iter] = '\0';
-
-			strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
-
+			// only add the chained attrib if it has any characters
+			if(strlen(chained_attrib) > 0)
+				strcpy(chained_attribs[num_chained_attribs++], chained_attrib);
 			chained_attrib_iter = 0;
 
 			// break out right now because the string is about to end anyways
 			break;
 		}
+
+		// if no special identifying chars were encountered, save the character in the chained attrib buffer
+		chained_attrib[chained_attrib_iter++] = *p;
 	}
 
 	// see if any chained attribs were parsed
@@ -944,91 +995,15 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 			if(chained_attrib_iter > 1)
 			{
 				// check for it reaching the end of the parent's scope
-				if(p >= parent_info.value_end_pos)
+				if(parent_info.value_end_pos && p >= parent_info.value_end_pos)
 					break;
 			}
 
+			// search for the chained attribute in the original attribute string
 			if(match_word(&p, chained_attrib_ptr, chained_attrib_len))
 			{
-				// see if the chained attrib is the self keyword
-				if(strcmp(chained_attrib_ptr, THIS_KEYWORD) == 0)
-				{
-					// the self keyword must be the first chained attrib
-					if(chained_attrib_iter != 0)
-					{
-						vl_log(context->logger, VL_ERROR, "The '%s' keyword must be the first attribute in an attribute chain: '%s'!\n", THIS_KEYWORD, attrib_name);
-						return 0;
-					}
-
-					// reset chained_attrib_len to 0
-					chained_attrib_len = 0;
-
-					// when the self keyword is found, walk back to the very last object before the self keyword
-					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-						p--;
-
-					// now p points to the first instance of '{<' before the self keyword was found
-
-					// walk back until the '=' is found
-					while(p != origin && *p != '=')
-						p--;
-
-					// skip '='
-					p--;
-
-					snaky_skip_whitespace_reverse(origin, &p, NULL);
-
-					// now walk back until the first space character is found, and that is the new chained attrib replacing the self keyword
-					while(p != origin && !isspace(*p))
-					{
-						// the new chained_attrib_len becomes the actual object's name
-						chained_attrib_len++;
-						p--;
-					}
-					// add one to go back to the first char in the attrib name
-					p++;
-				}
-				else if(strcmp(chained_attrib_ptr, PARENT_KEYWORD) == 0)
-				{
-					// reset chained_attrib_len to 0
-					chained_attrib_len = 0;
-
-					// when the parent keyword is found, walk back to the 2nd last object before the parent keyword
-					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-						p--;
-					if(p == origin)
-					{
-						vl_log(context->logger, VL_ERROR, "Cannot access a parent object in this string: '%s'!\n", origin);
-						return 0;
-					}
-					p--;
-					while(p != origin && strncmp(p, ATTRIB_STRING_OPENING, ATTRIB_STRING_OPENING_LEN) != 0)
-						p--;
-
-					// now p points to the 2nd last '{<' before the parent keyword was found
-
-					// walk back until the '=' is found
-					while(p != origin && *p != '=')
-						p--;
-
-					// skip '='
-					p--;
-
-					snaky_skip_whitespace_reverse(origin, &p, NULL);
-
-					// now walk back until the first space character is found, and that is the new chained attrib replacing the parent keyword
-					while(p != origin && !isspace(*p))
-					{
-						// the new chained_attrib_len becomes the parent's name
-						chained_attrib_len++;
-						p--;
-					}
-					// add one to go back to the first char in the parent name
-					p++;
-				}
-
 				// obtain attrib info
-				obtain_pre_value_info(p, out_info ? out_info : &cursor_info);
+				obtain_info(origin, p, out_info ? out_info : &cursor_info);
 
 				// move p to end of current chained attrib
 				p += out_info ? out_info->name_len : cursor_info.name_len;
@@ -1036,16 +1011,16 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 				// skip to the value of 'p'
 				snaky_skip_whitespace(&p, NULL);
 
-				// check for UNDEF
-				if(check_undefined(context, p, sbuffer, buffer, buffer_size, out_info))
-					return 1;
-
 				// skip to '=' when ':' is found
 				if(*p == DATA_TYPE_ASSIGNMENT)
 				{
-					while(*p && *p != '=')
+					while(*p && *p != '=' && *p != ATTRIB_DELIM)
 						p++;
 				}
+
+				// check for UNDEF
+				if(check_undefined(context, p, sbuffer, buffer, buffer_size, out_info))
+					return 1;
 
 				// when the '=' is found, parse the attrib's value
 				if(*p == '=')
@@ -1059,8 +1034,18 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 						return 0;
 					}
 
-					// move 'p' to the value start pos of the last parsed attrib
-					p = out_info ? out_info->value_start_pos : cursor_info.value_start_pos;
+					// move 'p' to the value start pos of the last parsed attrib (or 'referenced_value_start_pos' if available)
+					if(out_info && out_info->referenced_value_start_pos)
+						p = out_info->referenced_value_start_pos;
+					else if(out_info)
+						p = out_info->value_start_pos;
+					else if(cursor_info.referenced_value_start_pos)
+						p = cursor_info.referenced_value_start_pos;
+					else
+						p = cursor_info.value_start_pos;
+
+					if(!p || !*p)
+						return 0;
 
 					// if this was the parent object in the chain, retain its info
 					if(chained_attrib_iter == 0)
@@ -1163,6 +1148,10 @@ static int prepare_read_target_attrib(snaky_context *context, const char *origin
 
 			continue;
 		}
+
+		// if nothing else worked, just try to match the current word against the attribute name
+		if(match_word(&p, attrib_name, attrib_len))
+			return read_target_attrib(context, origin, p, attrib_name, attrib_len, sbuffer, buffer, buffer_size, out_info);
 	}
 
 	return 0;
@@ -1176,13 +1165,29 @@ int snaky_read_target_attrib_str(snaky_context *context, const char *origin, con
 	return prepare_read_target_attrib(context, origin, start, attrib_name, buffer, NULL, 0, out_info);
 }
 
+static void insert_char_buf(char *buffer, char c)
+{
+	// move all chars at pos one slot over to the right
+	memmove(buffer + 1, buffer, strlen(buffer) + 1);
+	*(buffer++) = c;
+}
+static const char *insert_str_buf(char *buffer, const char *str)
+{
+	size_t str_len = strlen(str);
+
+	for(size_t i = 0; i < str_len; ++i)
+		insert_char_buf(buffer + i, *(str + i));
+
+	return buffer + str_len;
+}
+
 static int read_attrib(snaky_context *context, const char *str_origin, const char *attribs_start, snaky_string *name_str, snaky_string *value_str, char *name_buffer, size_t name_buffer_size, char *value_buffer, size_t value_buffer_size, snaky_attrib_info *out_info)
 {
-	obtain_pre_value_info(attribs_start, out_info);
+	obtain_info(str_origin, attribs_start, out_info);
 
 	snaky_skip_whitespace(&attribs_start, NULL);
 
-	// 'attribs_start' points to the first char in the attrib name
+	// 'attribs_start' should point to the first char in the attrib name in the original attrib string
 	size_t i = 0;
 	while(*attribs_start && *attribs_start != '=' && *attribs_start != ATTRIB_DELIM && *attribs_start != DATA_TYPE_ASSIGNMENT && strncmp(attribs_start, ATTRIB_STRING_CLOSING, ATTRIB_STRING_CLOSING_LEN) != 0)
 	{
@@ -1223,13 +1228,8 @@ static int read_attrib(snaky_context *context, const char *str_origin, const cha
 	while(end_of_buf != buf && isspace(*end_of_buf))
 		end_of_buf--;
 
-	// if whitespace was found, the pointers will not be equal
-	if(end_of_buf != buf)
-		*(end_of_buf + 1) = '\0';
-
-	// if no value found, just ';', use UNDEF for undefined value
-	if(check_undefined(context, attribs_start, value_str, value_buffer, value_buffer_size, out_info))
-		return 1;
+	// end the name string there
+	*(end_of_buf + 1) = '\0';
 
 	if(!*attribs_start)
 	{
@@ -1238,8 +1238,11 @@ static int read_attrib(snaky_context *context, const char *str_origin, const cha
 	}
 
 	// find the '=' for this attrib name
-	while(*attribs_start && *attribs_start != '=')
+	while(*attribs_start && *attribs_start != '=' && *attribs_start != ATTRIB_DELIM)
 		attribs_start++;
+
+	if(check_undefined(context, attribs_start, value_str, value_buffer, value_buffer_size, out_info))
+		return 1;
 
 	// if '=' was found, skip it
 	attribs_start++;
@@ -1336,21 +1339,6 @@ int snaky_read_attrib_str(snaky_context *context, const char *origin, const char
 	return prepare_read_attrib(context, origin, start, name_str, value_str, NULL, 0, NULL, 0, out_info);
 }
 
-static void insert_char_buf(char *buffer, char c)
-{
-	// move all chars at pos one slot over to the right
-	memmove(buffer + 1, buffer, strlen(buffer) + 1);
-	*(buffer++) = c;
-}
-static const char *insert_str_buf(char *buffer, const char *str)
-{
-	size_t str_len = strlen(str);
-
-	for(size_t i = 0; i < str_len; ++i)
-		insert_char_buf(buffer + i, *(str + i));
-
-	return buffer + str_len;
-}
 static int add_attrib(snaky_context *context, snaky_string *sbuffer, char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos)
 {
 	if(!context || !context->logger)
@@ -1507,7 +1495,8 @@ int snaky_remove_attribs_buf(snaky_context *context, char *str, const char *attr
 		return 0;
 	}
 
-	if(snaky_generate_attrib_map(context, attribs, &map))
+	int success = 0;
+	if((success = snaky_generate_attrib_map(context, attribs, &map)))
 	{
 		// go through map and remove each individual entry
 		for(size_t i = 0; i < map.size; ++i)
@@ -1522,12 +1511,12 @@ int snaky_remove_attribs_buf(snaky_context *context, char *str, const char *attr
 			}
 		}
 
-		dynmaps_free_strkeyval(&map);
-		return 1;
 	}
 
-	vl_log(context->logger, VL_ERROR, "Failed to remove attributes: original string: '%s', target attributes string: '%s'!\n", str, attribs);
-	return 0;
+	dynmaps_free_strkeyval(&map);
+	if(!success)
+		vl_log(context->logger, VL_ERROR, "Failed to remove attributes: original string: '%s', target attributes string: '%s'!\n", str, attribs);
+	return success;
 }
 int snaky_remove_attribs_str(snaky_context *context, snaky_string *str, const char *attribs)
 {
@@ -1632,7 +1621,8 @@ static int set_attribs(snaky_context *context, snaky_string *sbuffer, char *buff
 		return 0;
 	}
 
-	if(snaky_generate_attrib_map(context, attribs, &map))
+	int success = 0;
+	if((success = snaky_generate_attrib_map(context, attribs, &map)))
 	{
 		for(size_t i = 0; i < map.size; ++i)
 		{
@@ -1645,13 +1635,12 @@ static int set_attribs(snaky_context *context, snaky_string *sbuffer, char *buff
 				return 0;
 			}
 		}
-
-		dynmaps_free_strkeyval(&map);
-		return 1;
 	}
 
-	vl_log(context->logger, VL_ERROR, "Failed to set attributes: original string: '%s', target attributes string: '%s'!\n", sbuffer ? sbuffer->data : buffer, attribs);
-	return 0;
+	dynmaps_free_strkeyval(&map);
+	if(!success)
+		vl_log(context->logger, VL_ERROR, "Failed to set attributes: original string: '%s', target attributes string: '%s'!\n", sbuffer ? sbuffer->data : buffer, attribs);
+	return success;
 }
 int snaky_set_attribs_buf(snaky_context *context, char *str, size_t buffer_size, const char *attribs)
 {
@@ -1806,7 +1795,6 @@ int snaky_generate_attrib_map(snaky_context *context, const char *str, snaky_att
 		return 0;
 	}
 
-	// TODO same issue as snaky_generate_attrib_list(...) : infinite loops if an attrib references one above it
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
 	while(info.next_attrib_pos && *info.next_attrib_pos && snaky_read_attrib_str(context, str, info.next_attrib_pos, &name, &value, &info))
@@ -1857,10 +1845,6 @@ int snaky_generate_attrib_list(snaky_context *context, const char *str, snaky_at
 		return 0;
 	}
 
-	// TODO this while loop can cause infinite loops if the user has an attrib that references one above it, it goes back and forth because info.next_attrib_pos never becomes NULL
-	/*
-	   the info struct has to stay straight in the string and not move back which causes the infinite loop
-	*/
 	snaky_attrib_info info = {0};
 	info.next_attrib_pos = str;
 	while(info.next_attrib_pos && snaky_read_attrib_str(context, str, info.next_attrib_pos, &name, &value, &info))
@@ -1883,20 +1867,18 @@ int snaky_generate_attrib_list(snaky_context *context, const char *str, snaky_at
 			return 0;
 		}
 
-		if(!snaky_strcpy(context, &entry.name, name.data))
+		if(!snaky_strcpy(context, &entry.name, name.data) ||
+				!snaky_strcpy(context, &entry.value, value.data))
 		{
 			snaky_free_str(&name);
 			snaky_free_str(&value);
-			return 0;
-		}
-		if(!snaky_strcpy(context, &entry.value, value.data))
-		{
-			snaky_free_str(&name);
-			snaky_free_str(&value);
+			snaky_free_str(&entry.name);
+			snaky_free_str(&entry.value);
 			return 0;
 		}
 
-		entry.data_type = info.data_type;
+		// save the info about this entry:
+		entry.info = info;
 		snaky_parse_data_type(context, info.data_type, entry.data_type_str, sizeof(entry.data_type_str));
 
 		dynas_add(list, entry);
@@ -1929,7 +1911,7 @@ int snaky_destroy_attrib_list(snaky_attrib_list *list)
 		snaky_attrib_entry *entry = &list->data[i];
 		snaky_free_str(&entry->name);
 		snaky_free_str(&entry->value);
-		entry->data_type = SNAKY_INVALID;
+		entry->info.data_type = SNAKY_INVALID;
 	}
 
 	dynas_free(list);
@@ -1971,16 +1953,67 @@ int snaky_export_attribs(snaky_context *context, const char *str)
 	   that means that Exprium will know what 'x' is, which means all subsequent attributes
 	   that reference 'x' will also be defined and properly evaluated
 	*/
-	if(snaky_generate_attrib_list(context, str, &list))
+	int success = 0;
+	if((success = snaky_generate_attrib_list(context, str, &list)))
 	{
-		// once the map is generated: define all numerical values in Exprium
+		// once the list is generated: define all numerical values in Exprium
 		for(size_t i = 0; i < list.size; ++i)
 		{
 			snaky_attrib_entry *entry = &list.data[i];
 
 			// EXPRIUM_DOUBLE is the last numerical data type
-			if(entry->data_type <= EXPRIUM_DOUBLE)
+			if(entry->info.data_type <= EXPRIUM_DOUBLE)
 			{
+				// define the variable in Exprium: (combine all parent names with entry's name to form a unique ID for the var)
+				char full_name[SNAKY_BUF_SIZE * 2] = {0};
+				size_t full_len = 0;
+
+				// insert the initial value into the full name buffer
+				size_t init_len = strlen(entry->name.data);
+				if(init_len < sizeof(full_name) - 1)
+				{
+					memcpy(full_name, entry->name.data, init_len);
+					full_name[init_len + 1] = '\0';
+				}
+				full_len = strlen(full_name);
+
+				const char *parent_name_pos = entry->info.parent_name_pos;
+				size_t parent_name_len = entry->info.parent_name_len;
+				size_t num_parents = 0;
+
+				while(parent_name_pos && parent_name_len > 0)
+				{
+					if(parent_name_len >= SNAKY_BUF_SIZE)
+						break;
+
+					// obtain name of parent
+					char parent_name[SNAKY_BUF_SIZE] = {0};
+					memcpy(parent_name, parent_name_pos, parent_name_len);
+					parent_name[parent_name_len] = '\0';
+
+					snaky_attrib_info new_parent_info = {0};
+					if(snaky_read_target_attrib_buf(context, str, parent_name_pos, parent_name, NULL, 0, &new_parent_info))
+					{
+						size_t insert_len = parent_name_len + 1; // + 1 for the '.'
+
+						if(full_len + insert_len >= sizeof(full_name))
+							break;
+
+						// move everything in the current 'full_path' buffer over to the right and insert new 'PARENT.' string
+						memmove(full_name + insert_len, full_name, full_len + 1);
+						memcpy(full_name, parent_name, parent_name_len);
+						full_name[parent_name_len] = '.';
+
+						full_len += insert_len;
+						num_parents++;
+
+						parent_name_pos = new_parent_info.parent_name_pos;
+						parent_name_len = new_parent_info.parent_name_len;
+					}
+					else
+						parent_name_pos = NULL;
+				}
+
 				// get value of the attrib:
 				double value = 0.0;
 				if(!exprium_eval(context->parser, entry->value.data, EXPRIUM_DOUBLE, &value))
@@ -1989,27 +2022,24 @@ int snaky_export_attribs(snaky_context *context, const char *str)
 					return 0;
 				}
 
-				// define the variable in Exprium:
-				if(!exprium_define_variable(context->parser, entry->name.data, value))
+				if(!exprium_define_variable(context->parser, full_name, value))
 				{
 					snaky_destroy_attrib_list(&list);
 					return 0;
 				}
 			}
 		}
-
-		snaky_destroy_attrib_list(&list);
-		return 1;
 	}
 
-	return 0;
+	snaky_destroy_attrib_list(&list);
+
+	return success;
 }
 int snaky_parse_target_attrib_value(snaky_context *context, const char *origin, const char *start, const char *attrib_name, unsigned int data_type, void *out_value, size_t out_value_size, snaky_attrib_info *out_info)
 {
 	if(!context || !context->logger)
 		return 0;
 
-	char target_attrib_buf[SNAKY_BUF_SIZE * 2] = {0};
 	char buf[SNAKY_BUF_SIZE] = {0};
 
 	// the query starts out as the attribute name the user gave
@@ -2053,6 +2083,9 @@ int snaky_parse_data_type(snaky_context *context, unsigned int data_type, char *
 	{
 		case EXPRIUM_CHAR:
 			snprintf(buffer, buffer_size, "char");
+			break;
+		case EXPRIUM_UCHAR:
+			snprintf(buffer, buffer_size, "uchar");
 			break;
 		case EXPRIUM_BOOL:
 			snprintf(buffer, buffer_size, "bool");
@@ -2140,9 +2173,12 @@ static int read_object(snaky_context *context, const char *origin, const char *s
 					vl_log(context->logger, VL_WARNING, "No default value applicable for data type: %u!\n", field->data_type);
 					break;
 			}
+
+			// TODO return 0 if fail?
 		}
 	}
 
+	// TODO this function always returns 1, maybe dedicated CONSTANTS should be used to determine what hte function succeeded in doing and failed in doing
 	return 1;
 }
 int snaky_read_object(snaky_context *context, const char *origin, const char *start, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
@@ -2715,12 +2751,13 @@ int snaky_write_file_buf(snaky_context *context, const char *file_path, const ch
 			return 0;
 		}
 
-		if(snaky_generate_attrib_map(context, buffer, &map))
-		{
+		int success = 0;
+		if((success = snaky_generate_attrib_map(context, buffer, &map)))
 			snaky_write_file_map(context, file_path, &map, mode);
-			dynmaps_free_strkeyval(&map);
-		}
-		else
+
+		dynmaps_free_strkeyval(&map);
+
+		if(!success)
 			goto snaky_write_file_err;
 	}
 	else if(mode == SNAKY_FWRITE_ENCRYPT)
@@ -2733,12 +2770,13 @@ int snaky_write_file_buf(snaky_context *context, const char *file_path, const ch
 			return 0;
 		}
 
-		if(snaky_generate_attrib_map(context, buffer, &map))
-		{
+		int success = 0;
+		if((success = snaky_generate_attrib_map(context, buffer, &map)))
 			snaky_write_file_map(context, file_path, &map, mode);
-			dynmaps_free_strkeyval(&map);
-		}
-		else
+
+		dynmaps_free_strkeyval(&map);
+
+		if(!success)
 			goto snaky_write_file_err;
 	}
 	else
