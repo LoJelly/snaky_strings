@@ -60,6 +60,21 @@
 #define SNAKY_INVALID -1
 
 /**
+  Indicates an action failed.
+*/
+#define SNAKY_FAILURE 0
+/**
+  Indicates an action partially
+  succeeded.
+*/
+#define SNAKY_PARTIAL_SUCCESS 1
+/**
+  Indicates an action succeeded
+  and performed as intended.
+*/
+#define SNAKY_SUCCESS 2
+
+/**
   When trying to parse a target attribute using nested attributes,
   such as "obj.a.b", the max number of chained
   attributes allowed is equal to this value.
@@ -447,7 +462,7 @@ typedef struct snaky_context
   @important Make sure you call snaky_shutdown()
   later!
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API snaky_context *snaky_create(void);
 /**
@@ -476,7 +491,7 @@ SNAKY_API void snaky_destroy(snaky_context *context);
   free the string later with
   snaky_free_str(...).
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_free_str()
 */
@@ -491,7 +506,7 @@ SNAKY_API int snaky_create_str(snaky_context *context, snaky_string *str, char *
   @note Use snaky_strcpy(...) to populate the char array on the
   snaky_string!
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_free_str()
   @see snaky_strcpy()
@@ -508,13 +523,13 @@ SNAKY_API void snaky_free_str(snaky_string *str);
   if it is necessary. You will still have to use snaky_free_str(...)
   later on the snaky_string.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_strcpy(snaky_context *context, snaky_string *dest, const char *src);
 /**
   Appends a string to a snaky_string.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_strcat(snaky_context *context, snaky_string *str, const char *s);
 /**
@@ -527,7 +542,7 @@ SNAKY_API int snaky_strequals(const snaky_string *str1, const snaky_string *str2
 /**
   Reallocates memory for a snaky_string based on a new size in bytes.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_realloc_str(snaky_context *context, snaky_string *str, size_t bytes);
 
@@ -629,7 +644,7 @@ SNAKY_API int snaky_read_target_attrib_buf(snaky_context *context, const char *o
   Same as snaky_read_target_attrib(...) but uses a snaky_string instead
   of a char buffer.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_read_target_attrib_buf()
 */
@@ -687,7 +702,7 @@ SNAKY_API int snaky_read_attrib_str(snaky_context *context, const char *origin, 
 
   @see snaky_goto_attrib()
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_add_attrib_buf(snaky_context *context, char *buffer, size_t buffer_size, const char *attrib_name, const char *attrib_value, const char *start_pos);
 /**
@@ -700,7 +715,7 @@ SNAKY_API int snaky_add_attrib_str(snaky_context *context, snaky_string *str, co
 /**
   Searches the given string for a specific attribute and removes it entirely.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_remove_attrib_buf(snaky_context *context, char *str, const char *attrib_name);
 /**
@@ -741,7 +756,7 @@ SNAKY_API int snaky_remove_attribs_str(snaky_context *context, snaky_string *str
   @note This function will not add the attribute to the
   string if it is not found.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_set_attrib_buf(snaky_context *context, char *buffer, size_t buffer_size, const char *attrib_name, const char *new_attrib_value);
 /**
@@ -770,13 +785,13 @@ SNAKY_API int snaky_set_attrib_str(snaky_context *context, snaky_string *str, co
 
   'snaky_set_attribs_buf(ctx, str, sizeof(str), "<x=300,y=150>");'
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_set_attribs_buf(snaky_context *context, char *str, size_t buffer_size, const char *attribs);
 /**
   Same as snaky_set_attribs(...) but uses a snaky_string instead.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_set_attribs_buf()
 */
@@ -839,7 +854,7 @@ SNAKY_API void snaky_goto_label(snaky_context *context, const char *str, const c
   @note This function will not automatically initialize
   the map for you.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_generate_attrib_map(snaky_context *context, const char *str, snaky_attrib_map *map);
 /**
@@ -852,7 +867,7 @@ SNAKY_API int snaky_generate_attrib_map(snaky_context *context, const char *str,
   @important When you are done with the attribute list later, use
   snaky_destroy_attrib_list(...).
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_destroy_attrib_list()
 */
@@ -874,7 +889,7 @@ SNAKY_API int snaky_destroy_attrib_list(snaky_attrib_list *list);
   @important All numerical values must have a valid ': DATA_TYPE'
   identifier.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_export_attribs(snaky_context *context, const char *str);
 /**
@@ -900,7 +915,7 @@ SNAKY_API int snaky_export_attribs(snaky_context *context, const char *str);
   values should be placed.
   @param out_info A pointer to a snaky_attrib_info struct.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_attrib_info
 */
@@ -915,7 +930,7 @@ SNAKY_API int snaky_parse_target_attrib_value(snaky_context * context, const cha
   "double" is the longest possible data
   type parsed.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_parse_data_type(snaky_context *context, unsigned int data_type, char *buffer, size_t buffer_size);
 
@@ -999,7 +1014,10 @@ SNAKY_API int snaky_parse_data_type(snaky_context *context, unsigned int data_ty
   @param num_fields The number of snaky_obj_field structs in the array given.
   @param out_info A pointer to a snaky_attrib_info struct.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS if the object's attributes
+  were all successfully parsed, SNAKY_PARTIAL_SUCCCESS if
+  at least one attribute had to use its default value,
+  and SNAKY_FAILURE if the function encounters any errors.
 
   @see snaky_attrib_info
 */
@@ -1021,6 +1039,8 @@ SNAKY_API int snaky_read_object(snaky_context *context, const char *origin, cons
   This allows you to create a single list of fields
   that appear on multiple instances of a single object,
   or fields that appear on similar objects.
+
+  @see snaky_read_object()
 */
 SNAKY_API int snaky_read_target_object(snaky_context *context, const char *origin, const char *start, const char *target_object_name, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
 
@@ -1040,7 +1060,7 @@ SNAKY_API long snaky_get_file_size(snaky_context *context, const char *file_path
   @param buffer_size The size of 'buffer' in bytes.
   @param mode The file write mode to use.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_read_file_buf(snaky_context *context, const char *file_path, char *buffer, size_t buffer_size, snaky_fwrite_mode mode);
 /**
@@ -1057,7 +1077,7 @@ SNAKY_API int snaky_read_file_str(snaky_context *context, const char *file_path,
   @note This function will not automatically initialize
   the map for you.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_attrib_maps
 */
@@ -1072,7 +1092,7 @@ SNAKY_API int snaky_read_file_map(snaky_context *context, const char *file_path,
   @param file_path The file path.
   @param data The attribute data to write.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see SNAKY_FWRITE_TEXT
 */
@@ -1089,7 +1109,7 @@ SNAKY_API int snaky_write_file_map(snaky_context *context, const char *file_path
   @param buffer The attribute string to write.
   @param mode The file write mode to use.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 */
 SNAKY_API int snaky_write_file_buf(snaky_context *context, const char *file_path, const char *buffer, snaky_fwrite_mode mode);
 /**
@@ -1105,7 +1125,7 @@ SNAKY_API int snaky_write_file_buf(snaky_context *context, const char *file_path
   @param buffer Where the next line should be placed.
   @param buffer_size The size of 'buffer' in bytes.
 
-  @return 1 on success, 0 on failure.
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
 
   @see snaky_read_file()
 */

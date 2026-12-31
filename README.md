@@ -5,26 +5,26 @@
 An example of a snaky_string looks like this:
 
 ```
-{< x = 20; y = 50; >};
-{< z = y - x; >};
+{< x:int = 20; y:int = 50; >};
+{< z:int = y - x; >};
 
 /[ This is a Label! ]/
 {< key = value; >};
 
 /* functions like cos and rads can be used! */
-{< degs = 60; angle = cos(to_rads(degs)); >};
+{< degs:float = 60.0; angle:float = cos(to_rads(degs)); >};
 
 /* attribute strings can be nested to create object-like structures */
-{< obj = {< x_pos = 30; y_pos = 45; color = white >}; >};
+{< obj = {< x_pos:int = 30; y_pos:int = 45; color = white >}; >};
 
 /* those values above can also be referenced like so: */
-{< value1 = angle; value2 = obj.x_pos; >};
+{< value1:float = angle; value2:int = obj.x_pos; >};
 ```
 
 ## Features
 
-- Creating attribute strings holding key=value pairs
-- Using and defining custom mathematical expressions, functions, and constants
+- Creating attribute strings holding 'key = value' pairs
+- Works with Exprium to define custom mathematical expressions, functions, and variables
 - Functions for parsing certain types (bool, int, float, etc.)
 - Functions for moving within a file or string
 - Functions for bundling up snaky_strings into a map or list
