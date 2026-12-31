@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['info_0',['info',['../dc/dd7/structsnaky__attrib__entry.html#aaa78cd82440346ea1d17756f7a4f320c',1,'snaky_attrib_entry']]]
+  ['fields_0',['fields',['../de/de7/structsnaky__obj__template__info.html#ac369188734a2757080da4f66276b5f54',1,'snaky_obj_template_info']]]
 ];

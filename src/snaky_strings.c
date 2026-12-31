@@ -43,10 +43,16 @@ snaky_context *snaky_create()
 	if(!context)
 		return NULL;
 
+	// create templates map
+	dynmaps_init(&context->templates);
+	if(context->templates.alloc_failure)
+		return NULL;
+
 	// initialize VibrantLogs instance
 	context->logger = vl_create();
 	if(!context->logger)
 	{
+		dynmaps_free_strkey(&context->templates);
 		free(context);
 		return NULL;
 	}
@@ -56,6 +62,7 @@ snaky_context *snaky_create()
 	if(!context->parser)
 	{
 		vl_destroy(context->logger);
+		dynmaps_free_strkey(&context->templates);
 		free(context);
 		return NULL;
 	}
@@ -66,8 +73,9 @@ snaky_context *snaky_create()
 		!exprium_define_variable(context->parser, "ON", true) &&
 		!exprium_define_variable(context->parser, "OFF", false))
 	{
-		vl_destroy(context->logger);
 		exprium_destroy(context->parser);
+		vl_destroy(context->logger);
+		dynmaps_free_strkey(&context->templates);
 		free(context);
 		return NULL;
 	}
@@ -85,10 +93,16 @@ snaky_context *snaky_create_custom_config(vl_config *config)
 	if(!context)
 		return NULL;
 
+	// create templates map
+	dynmaps_init(&context->templates);
+	if(context->templates.alloc_failure)
+		return NULL;
+
 	// initialize VibrantLogs instance
 	context->logger = vl_create_custom_config(config);
 	if(!context->logger)
 	{
+		dynmaps_free_strkey(&context->templates);
 		free(context);
 		return NULL;
 	}
@@ -98,6 +112,7 @@ snaky_context *snaky_create_custom_config(vl_config *config)
 	if(!context->parser)
 	{
 		vl_destroy(context->logger);
+		dynmaps_free_strkey(&context->templates);
 		free(context);
 		return NULL;
 	}
@@ -108,8 +123,9 @@ snaky_context *snaky_create_custom_config(vl_config *config)
 		!exprium_define_variable(context->parser, "ON", true) &&
 		!exprium_define_variable(context->parser, "OFF", false))
 	{
-		vl_destroy(context->logger);
 		exprium_destroy(context->parser);
+		vl_destroy(context->logger);
+		dynmaps_free_strkey(&context->templates);
 		free(context);
 		return NULL;
 	}
@@ -125,8 +141,9 @@ void snaky_destroy(snaky_context *context)
 
 	vl_log(context->logger, VL_IMPORTANT, "snaky_strings context (%p) successfully destroyed!\n", context);
 
-	vl_destroy(context->logger);
 	exprium_destroy(context->parser);
+	vl_destroy(context->logger);
+	dynmaps_free_strkey(&context->templates);
 	free(context);
 }
 
@@ -2139,11 +2156,12 @@ static int read_object(snaky_context *context, const char *origin, const char *s
 			return SNAKY_FAILURE;
 		}
 
-		// first prepend the 'target_object_name' string to the field's name
+		// first prepend the 'target_object_name.' string to the field's name
 		char final_attrib_name[SNAKY_BUF_SIZE * 2] = {0};
-		snprintf(final_attrib_name, sizeof(final_attrib_name), "%s", target_object_name);
-		// then add a '.' and the field's name
-		snprintf(final_attrib_name + strlen(target_object_name), sizeof(final_attrib_name), ".%s", field->name);
+		if(strlen(target_object_name) > 0)
+			snprintf(final_attrib_name, sizeof(final_attrib_name), "%s.", target_object_name);
+		// then add the field's name
+		snprintf(final_attrib_name + strlen(target_object_name) + 1, sizeof(final_attrib_name), "%s", field->name);
 
 		// try to parse the field's name as an attribute
 		if(!snaky_parse_target_attrib_value(context, origin, start, final_attrib_name, field->data_type, target_struct + field->offset, field->size, out_info))
@@ -2192,6 +2210,50 @@ int snaky_read_object(snaky_context *context, const char *origin, const char *st
 int snaky_read_target_object(snaky_context *context, const char *origin, const char *start, const char *target_object_name, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info)
 {
 	return read_object(context, origin, start, target_object_name, target_struct, fields, num_fields, out_info);
+}
+
+int snaky_save_object_template(snaky_context *context, const char *template_name, snaky_obj_field *fields, size_t num_fields)
+{
+	if(!context || !template_name || !fields || num_fields == 0)
+		return SNAKY_FAILURE;
+
+	// return failure if the template name already exists
+	snaky_obj_template_info *existing_info = NULL;
+	dynmaps_get_strkey(&context->templates, template_name, existing_info);
+	if(existing_info)
+	{
+		vl_log(context->logger, VL_ERROR, "A template has already been created with this name: '%s'!\n", template_name);
+		return SNAKY_FAILURE;
+	}
+
+	// save the template in the context
+	snaky_obj_template_info info = {0};
+	info.fields = fields;
+	info.num_fields = num_fields;
+
+	dynmaps_set_strkey(&context->templates, template_name, info);
+	if(context->templates.alloc_failure)
+		return SNAKY_FAILURE;
+
+	return SNAKY_SUCCESS;
+}
+int snaky_instantiate_object_template(snaky_context *context, const char *origin, const char *start, const char *template_name, const char *target_object_name, void *out_object)
+{
+	if(!context || !template_name || !out_object)
+		return SNAKY_FAILURE;
+
+	// obtain template info from template map
+	snaky_obj_template_info *info = NULL;
+	dynmaps_get_strkey(&context->templates, template_name, info);
+
+	if(!info)
+	{
+		vl_log(context->logger, VL_ERROR, "Cannot instantiate object, no template found with name: '%s'!\n", template_name);
+		return SNAKY_FAILURE;
+	}
+
+	// read object from string into memory (out_object)
+	return snaky_read_target_object(context, origin, start, target_object_name, out_object, info->fields, info->num_fields, NULL);
 }
 
 bool snaky_file_exists(const char *file_path)

@@ -32,9 +32,7 @@ An example of a snaky_string looks like this:
 - Reading and writing to files using differing modes (text, binary, encrypt)
 - Using objects (nested attribute strings) to hold collections of data
 - Creating comments and labels within a file holding snaky_string data
-
-> [!NOTE]
-> snaky_strings is not thread-safe.
+- Creating and saving object templates to quickly parse attribute data and insert it into memory
 
 ## Documentation and Information
 

@@ -431,6 +431,54 @@ typedef enum snaky_fwrite_mode
 } snaky_fwrite_mode;
 
 /**
+  Contains information about an object
+  template.
+
+  @see snaky_save_object_template()
+*/
+typedef struct snaky_obj_template_info
+{
+	/**
+	  The object's fields.
+	*/
+	snaky_obj_field *fields;
+	/**
+	  The number of fields in the object.
+	*/
+	size_t num_fields;
+} snaky_obj_template_info;
+
+/**
+  A map consisting of object templates.
+*/
+typedef struct snaky_obj_template_map
+{
+	/**
+	  The keys are the type identifiers
+	  for the templates.
+	*/
+	char **keys;
+	/**
+	  The values are the snaky_obj_template_info
+	  structs.
+	*/
+	snaky_obj_template_info *values;
+	/**
+	  The current number of templates in the map.
+	*/
+	size_t size;
+	/**
+	  The number of bytes allocated for the map.
+	*/
+	size_t capacity;
+	/**
+	  Whether or not any allocation errors have
+	  occurred for the map.
+	*/
+	bool alloc_failure;
+} snaky_obj_template_map;
+
+/**
   The snaky_context struct holds data and state information
   necessary for an instance of snaky_strings to function properly.
 
@@ -438,6 +486,10 @@ typedef enum snaky_fwrite_mode
 */
 typedef struct snaky_context
 {
+	/**
+	  A map containing object templates.
+	*/
+	snaky_obj_template_map templates;
 	/**
 	  A VibrantLogs context pointer.
 	*/
@@ -1043,6 +1095,38 @@ SNAKY_API int snaky_read_object(snaky_context *context, const char *origin, cons
   @see snaky_read_object()
 */
 SNAKY_API int snaky_read_target_object(snaky_context *context, const char *origin, const char *start, const char *target_object_name, void *target_struct, snaky_obj_field *fields, size_t num_fields, snaky_attrib_info *out_info);
+
+/**
+  Creates a template for creating objects quickly within
+  attribute strings and the program.
+
+  A template consists of object fields, which are used
+  to parse instances of the object within attribute strings.
+
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
+
+  @see snaky_obj_field
+  @see snaky_obj_template_info
+  @see snaky_instantiate_object_template()
+*/
+SNAKY_API int snaky_save_object_template(snaky_context *context, const char *template_name, snaky_obj_field *fields, size_t num_fields);
+/**
+  Takes an object template and uses it to initialize an
+  instance of it.
+
+  The function will search the given attribute string, starting
+  at the 'start' pointer and scanning for the object in that
+  attribute string with the 'target_object_name' name and the
+  data for that object in the string will be used to instantiate
+  the object pointed to by 'out_object.'
+
+  @note If you are not searching for a specific object
+  within the attribute string, pass an empty string
+  for 'target_object_name.'
+
+  @return SNAKY_SUCCESS on success, SNAKY_FAILURE on failure.
+*/
+SNAKY_API int snaky_instantiate_object_template(snaky_context *context, const char *origin, const char *start, const char *template_name, const char *target_object_name, void *out_object);
 
 /**
   Determines if a file exists.
